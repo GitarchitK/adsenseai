@@ -46,32 +46,32 @@
   --card-foreground: oklch(0.97 0.004 265);
   --popover: oklch(0.11 0.012 265);
   --popover-foreground: oklch(0.97 0.004 265);
-  --primary: oklch(0.58 0.20 25);
+  --primary: oklch(0.62 0.20 25);
   --primary-foreground: oklch(0.08 0.012 25);
   --secondary: oklch(0.17 0.012 265);
   --secondary-foreground: oklch(0.97 0.004 265);
   --muted: oklch(0.17 0.010 265);
   --muted-foreground: oklch(0.58 0.012 265);
   --accent: oklch(0.15 0.04 25);
-  --accent-foreground: oklch(0.58 0.20 25);
+  --accent-foreground: oklch(0.62 0.20 25);
   --destructive: oklch(0.50 0.20 25);
   --destructive-foreground: oklch(0.97 0.004 265);
   --border: oklch(0.19 0.012 265);
   --input: oklch(0.15 0.010 265);
-  --ring: oklch(0.58 0.20 25);
-  --chart-1: oklch(0.58 0.20 25);
+  --ring: oklch(0.62 0.20 25);
+  --chart-1: oklch(0.62 0.20 25);
   --chart-2: oklch(0.66 0.16 200);
   --chart-3: oklch(0.68 0.14 145);
   --chart-4: oklch(0.73 0.14 55);
   --chart-5: oklch(0.63 0.18 15);
   --sidebar: oklch(0.09 0.012 265);
   --sidebar-foreground: oklch(0.97 0.004 265);
-  --sidebar-primary: oklch(0.58 0.20 25);
+  --sidebar-primary: oklch(0.62 0.20 25);
   --sidebar-primary-foreground: oklch(0.08 0.012 25);
   --sidebar-accent: oklch(0.17 0.022 270);
-  --sidebar-accent-foreground: oklch(0.58 0.20 25);
+  --sidebar-accent-foreground: oklch(0.62 0.20 25);
   --sidebar-border: oklch(0.19 0.012 265);
-  --sidebar-ring: oklch(0.58 0.20 25);
+  --sidebar-ring: oklch(0.62 0.20 25);
 }
 
 @theme inline {
@@ -280,4 +280,20 @@ img, video, iframe, svg {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Accessibility: a consistent, visible keyboard focus ring, and less motion for users who ask for it. */
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -11,34 +11,21 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.adsensechecker.in'),
   title: {
-    default: 'AdSense Approval Checker — Free AI Website Audit Tool | AdSense Checker AI',
+    default: 'AdSense Approval & Monetization Blog — AdSense Checker AI',
     template: '%s | AdSense Checker AI',
   },
-  description: 'Free AdSense approval checker. Instantly check if your website meets Google AdSense requirements. AI scans content quality, policy compliance, SEO & trust signals — get your approval score in 30 seconds.',
+  description: 'Independent publisher blog covering Google AdSense approval, low value content fixes, high CPC niches, E-E-A-T, and website monetization strategies.',
   keywords: [
-    'adsense approval checker',
-    'adsense checker',
-    'adsense audit',
-    'google adsense approval checker',
-    'check adsense eligibility',
-    'adsense readiness checker',
-    'adsense approval tool',
-    'how to check adsense approval',
-    'website adsense audit',
-    'adsense eligibility checker',
-    'adsense policy checker',
-    'adsense site audit',
-    'get adsense approved',
-    'adsense approval requirements checker',
-    'free adsense checker',
-    'adsense approval checker free',
-    'adsense checker online',
-    'adsense approval checker tool',
-    'check website for adsense',
-    'adsense website checker',
+    'adsense approval',
+    'adsense guides',
+    'adsense low value content fix',
+    'high cpc niches',
+    'website monetization',
+    'adsense policy',
+    'publisher blog',
   ],
-  authors: [{ name: 'Navroll Studio', url: 'https://www.adsensechecker.in' }],
-  creator: 'Navroll Studio',
+  authors: [{ name: 'Archit Karmakar', url: 'https://www.adsensechecker.in/about' }],
+  creator: 'Archit Karmakar',
   publisher: 'AdSense Checker AI',
   category: 'technology',
   robots: {
@@ -56,16 +43,15 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: 'AdSense Checker AI',
-    title: 'AdSense Approval Checker — Free AI Website Audit | AdSense Checker AI',
-    description: 'Check if your website is ready for Google AdSense approval. Free AdSense approval checker — AI scans content, policy, SEO & trust signals in 30 seconds.',
+    title: 'AdSense Approval & Monetization Blog — AdSense Checker AI',
+    description: 'Independent publisher blog covering Google AdSense approval, low value content fixes, and monetization strategies.',
     url: 'https://www.adsensechecker.in',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AdSense Checker AI — Free AdSense Approval Checker Tool' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AdSense Checker AI Publisher Blog' }],
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@adsensecheckerai',
-    title: 'AdSense Approval Checker — Free AI Website Audit',
-    description: 'Check if your website is ready for Google AdSense approval in 30 seconds.',
+    title: 'AdSense Approval & Monetization Blog',
+    description: 'Independent publisher blog on Google AdSense approval and monetization.',
     images: ['/og-image.png'],
   },
   icons: {
@@ -78,11 +64,7 @@ export const metadata: Metadata = {
     shortcut: '/icon.svg',
     apple:    '/apple-icon.png',
   },
-  alternates: {
-    canonical: 'https://www.adsensechecker.in',
-  },
   verification: {
-    google: 'your-google-search-console-verification-code',
     other: {
       'msvalidate.01': '29C7545485F5ABB5BD2957F43DD88E7B',
       'google-adsense-account': 'ca-pub-8903097794149189',
@@ -93,62 +75,23 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#11131c' },
+  ],
 }
 
-// JSON-LD structured data — comprehensive schema for maximum rich results
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    // SoftwareApplication — enables rich results for tools
     {
-      '@type': 'SoftwareApplication',
-      '@id': 'https://www.adsensechecker.in/#webapp',
-      name: 'AdSense Approval Checker AI',
-      alternateName: ['AdSense Checker', 'AdSense Approval Checker', 'AdSense Eligibility Checker'],
+      '@type': 'WebSite',
+      '@id': 'https://www.adsensechecker.in/#website',
       url: 'https://www.adsensechecker.in',
-      description: 'Free AdSense approval checker. AI-powered website audit tool that scans your site for content quality, policy compliance, SEO, and trust signals to check AdSense eligibility in 30 seconds.',
-      applicationCategory: 'BusinessApplication',
-      applicationSubCategory: 'SEO Tool',
-      operatingSystem: 'Web',
-      browserRequirements: 'Requires JavaScript',
+      name: 'AdSense Checker AI',
+      description: 'Independent publisher blog covering Google AdSense approval and website monetization.',
       inLanguage: 'en',
-      isAccessibleForFree: true,
-      offers: [
-        {
-          '@type': 'Offer',
-          name: 'Free Plan',
-          price: '0',
-          priceCurrency: 'INR',
-          description: '5 free AdSense approval checks per month',
-        },
-
-
-      ],
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.9',
-        reviewCount: '2400',
-        bestRating: '5',
-        worstRating: '1',
-      },
-      featureList: [
-        'Free AdSense approval checker',
-        'AI content quality analysis',
-        'Policy compliance detection',
-        'SEO signal analysis',
-        'Trust signal evaluation',
-        'Prioritized fix suggestions',
-        'AdSense eligibility score 0-100',
-        'Domain age analysis',
-        'WHOIS data integration',
-      ],
-      screenshot: 'https://www.adsensechecker.in/og-image.png',
-      creator: {
-        '@type': 'Organization',
-        '@id': 'https://www.adsensechecker.in/#org',
-      },
     },
-    // Organization
     {
       '@type': 'Organization',
       '@id': 'https://www.adsensechecker.in/#org',
@@ -157,7 +100,7 @@ const jsonLd = {
       url: 'https://www.adsensechecker.in',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://www.adsensechecker.in/icon.svg',
+        url: 'https://www.adsensechecker.in/icon-512.png',
         width: 512,
         height: 512,
       },
@@ -166,124 +109,15 @@ const jsonLd = {
         contactType: 'customer support',
         url: 'https://www.adsensechecker.in/contact',
       },
-      sameAs: [
-        'https://www.adsensechecker.in',
-      ],
     },
-    // WebSite — enables sitelinks search box
     {
-      '@type': 'WebSite',
-      '@id': 'https://www.adsensechecker.in/#website',
-      url: 'https://www.adsensechecker.in',
-      name: 'AdSense Checker AI',
-      description: 'Free AdSense approval checker — AI-powered website audit tool',
+      '@type': 'Blog',
+      '@id': 'https://www.adsensechecker.in/#blog',
+      url: 'https://www.adsensechecker.in/blog',
+      name: 'AdSense Approval & Monetization Blog',
+      description: 'Publisher guides on Google AdSense approval, low value content fixes, and website monetization.',
       publisher: { '@id': 'https://www.adsensechecker.in/#org' },
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: 'https://www.adsensechecker.in/?url={search_term_string}',
-        },
-        'query-input': 'required name=search_term_string',
-      },
       inLanguage: 'en',
-    },
-    // HowTo — rich result for "how to check adsense approval"
-    {
-      '@type': 'HowTo',
-      name: 'How to Check AdSense Approval Eligibility',
-      description: 'Check if your website is ready for Google AdSense approval in 4 simple steps using AdSense Checker AI.',
-      totalTime: 'PT2M',
-      estimatedCost: { '@type': 'MonetaryAmount', currency: 'INR', value: '0' },
-      step: [
-        {
-          '@type': 'HowToStep',
-          position: 1,
-          name: 'Enter Your Website URL',
-          text: 'Go to adsensechecker.in and paste your website URL into the free AdSense checker tool.',
-          url: 'https://www.adsensechecker.in',
-        },
-        {
-          '@type': 'HowToStep',
-          position: 2,
-          name: 'AI Scans Your Site',
-          text: 'Our crawler visits up to 15 pages. GPT-4 analyzes content quality, policy compliance, SEO signals, and trust indicators.',
-        },
-        {
-          '@type': 'HowToStep',
-          position: 3,
-          name: 'Get Your AdSense Readiness Score',
-          text: 'Receive a 0–100 AdSense readiness score with a full category breakdown in under 30 seconds.',
-        },
-        {
-          '@type': 'HowToStep',
-          position: 4,
-          name: 'Fix Issues and Apply',
-          text: 'Follow the prioritized fix list. Re-scan to track progress. Apply to AdSense when you hit 80+.',
-        },
-      ],
-    },
-    // FAQPage — rich results for FAQ snippets
-    {
-      '@type': 'FAQPage',
-      mainEntity: [
-        {
-          '@type': 'Question',
-          name: 'What is an AdSense approval checker?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'An AdSense approval checker is a free tool that analyzes your website to determine if it meets Google AdSense\'s approval requirements. It checks content quality, policy compliance, required pages (Privacy Policy, About, Contact), SEO signals, and trust indicators — then gives you a readiness score from 0 to 100.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'How do I check if my website is AdSense ready?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Enter your website URL in AdSense Checker AI\'s free tool at adsensechecker.in. It will scan your site in 30 seconds and give you a readiness score from 0-100, along with specific fixes to get approved. Sites scoring 80+ have a 94% AdSense approval rate.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Is AdSense Checker AI free to use?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. AdSense Checker AI is completely free to use. You get your AdSense readiness score, site structure analysis, missing pages detection, critical issues list, and a full AI-powered report with fix suggestions at no cost.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Why does AdSense keep rejecting my website?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'The most common reasons AdSense rejects websites are: thin or low-value content (pages under 600 words), missing required pages (Privacy Policy, About, Contact), policy violations (adult content, copyright issues), poor site structure, and new domain age. AdSense Checker AI identifies exactly which issues are causing your rejection.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'How long does AdSense approval take?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Google AdSense approval typically takes 1-4 weeks after you submit your application. However, sites that score 80+ on AdSense Checker AI\'s readiness score are approved significantly faster — often within 1-2 weeks. Sites with critical issues may wait months or be permanently rejected.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'What does an AdSense audit check?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'A comprehensive AdSense audit checks: content quality and word count per page, originality and plagiarism risk, policy compliance (adult content, copyright, dangerous content), required pages (Privacy Policy, About, Contact, Terms), SEO signals (H1 tags, meta descriptions, internal linking), trust indicators (HTTPS, author attribution, schema markup), and domain age.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'How many articles do I need for AdSense approval?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Google does not publish a minimum article count for AdSense approval. However, based on data from 12,000+ sites analyzed, websites with 25-50 quality articles (800+ words each) have significantly higher approval rates. Quality matters more than quantity — 20 excellent articles outperform 100 thin ones.',
-          },
-        },
-      ],
     },
   ],
 }
@@ -292,47 +126,41 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning>
       <head suppressHydrationWarning>
-        {/* Preconnect to external domains for faster resource loading */}
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
-        <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        {/* AdSense: rendered in the server HTML so Google's site review can find it */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8903097794149189"
+          crossOrigin="anonymous"
+        />
+        <link rel="alternate" type="application/rss+xml" title="AdSense Checker AI guides" href="/feed.xml" />
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-        <link rel="dns-prefetch" href="https://checkout.razorpay.com" />
-        
+
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body suppressHydrationWarning className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
-        {/* Ahrefs Analytics */}
-        <Script
-          id="ahrefs-analytics"
-          src="https://analytics.ahrefs.com/analytics.js"
-          data-key="3jWlJ1FQDS72Uvc3Xjv2qQ"
-          strategy="lazyOnload"
-        />
-        {/* Google Analytics */}
         <Script
           id="gtm-script"
           src="https://www.googletagmanager.com/gtag/js?id=G-RLS9PPGJ6W"
           strategy="lazyOnload"
         />
         <Script id="gtag-init" strategy="lazyOnload">
-          {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-RLS9PPGJ6W', { send_page_view: false });`}
+          {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-RLS9PPGJ6W');`}
         </Script>
-        {/* AdSense */}
-        <Script
-          id="adsense-script"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8903097794149189"
-          crossOrigin="anonymous"
-          strategy="lazyOnload"
-        />
-        
+
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           {children}
         </ThemeProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {/* Vercel Web Analytics only exists on Vercel; elsewhere its script 404s */}
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   )

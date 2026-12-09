@@ -1,21 +1,23 @@
+import { pageMetadata } from '@/lib/seo'
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
-  title: 'Disclaimer — AdSense Checker AI',
-  description: 'Disclaimer for AdSense Checker AI. Our tool provides AdSense readiness analysis for informational purposes. Final AdSense approval is determined by Google.',
-  alternates: { canonical: 'https://www.adsensechecker.in/disclaimer' },
-}
+export const metadata = pageMetadata({
+  title: 'Disclaimer',
+  description: 'AdSense Checker AI is independent of Google. Our guides are for information only, and AdSense approval decisions are made by Google.',
+  path: '/disclaimer',
+})
 
 export default function DisclaimerPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      <main id="main-content">
       <div className="container mx-auto px-6 py-16 max-w-3xl">
         <div className="mb-10">
-          <h1 className="text-3xl font-black text-foreground mb-2">Disclaimer</h1>
-          <p className="text-sm text-muted-foreground">Last updated: April 24, 2025</p>
+          <h1 className="text-3xl font-semibold text-foreground mb-2">Disclaimer</h1>
+          <p className="text-sm text-muted-foreground">Last updated: December 10, 2026</p>
           <p className="text-sm text-muted-foreground mt-2">This disclaimer applies to <strong>AdSense Checker AI</strong> at <strong>www.adsensechecker.in</strong>.</p>
         </div>
 
@@ -23,19 +25,19 @@ export default function DisclaimerPage() {
           {[
             {
               title: '1. No Affiliation with Google',
-              content: 'AdSense Checker AI is an independent tool and is not affiliated with, endorsed by, or sponsored by Google LLC or Google AdSense. "Google AdSense" is a trademark of Google LLC. We use this term only to describe the service our tool helps publishers prepare for.',
+              content: 'AdSense Checker AI is an independent publication and is not affiliated with, endorsed by, or sponsored by Google LLC or Google AdSense. "Google AdSense" is a trademark of Google LLC. We use this term only to describe the program our guides help publishers prepare for.',
             },
             {
               title: '2. Informational Purposes Only',
-              content: 'The analysis, scores, and recommendations provided by AdSense Checker AI are for informational purposes only. Our tool analyzes publicly available signals on your website and provides an estimate of AdSense readiness based on known approval criteria. This is not a guarantee of AdSense approval.',
+              content: 'The guides, checklists, and recommendations published on AdSense Checker AI are for informational purposes only. They are based on Google\'s published policies and our own experience as publishers. They are not a guarantee of AdSense approval.',
             },
             {
               title: '3. No Guarantee of Approval',
               content: 'AdSense Checker AI does not guarantee that following our recommendations will result in Google AdSense approval. Google\'s approval process involves human review and proprietary algorithms that we cannot fully replicate. Final approval decisions are made solely by Google.',
             },
             {
-              title: '4. Accuracy of Analysis',
-              content: 'While we strive to provide accurate and up-to-date analysis, AdSense Checker AI\'s results are based on AI models and heuristics that may not capture every factor Google considers. Our tool is designed to identify common issues but may not detect all problems or may flag issues that are not actually problematic.',
+              title: '4. Accuracy of Information',
+              content: 'While we strive to keep our guides accurate and up to date, Google changes its policies and review process over time, and our articles may not capture every factor Google considers. Always confirm important details against Google\'s official AdSense documentation.',
             },
             {
               title: '5. Third-Party Links',
@@ -43,7 +45,7 @@ export default function DisclaimerPage() {
             },
             {
               title: '6. Advertising Disclosure',
-              content: 'This website displays advertisements through Google AdSense. We may earn revenue from these advertisements. The presence of ads does not influence our editorial content or tool recommendations.',
+              content: 'This website displays advertisements through Google AdSense. We may earn revenue from these advertisements. The presence of ads does not influence our editorial content or recommendations.',
             },
             {
               title: '7. Earnings Disclaimer',
@@ -55,12 +57,13 @@ export default function DisclaimerPage() {
             },
           ].map(({ title, content }) => (
             <div key={title}>
-              <h2 className="text-lg font-bold text-foreground mb-3">{title}</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-3">{title}</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">{content}</p>
             </div>
           ))}
         </div>
       </div>
+      </main>
       <SiteFooter />
     </div>
   )

@@ -1,62 +1,67 @@
+import { pageMetadata } from '@/lib/seo'
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import type { Metadata } from 'next'
+import { POSTS, type PostCategory } from '@/lib/posts'
+
+export const metadata = pageMetadata({
+  title: 'Sitemap',
+  description: 'Every page and guide published on AdSense Checker AI, grouped by topic.',
+  path: '/sitemap',
+})
+
+const CATEGORY_ORDER: PostCategory[] = [
+  'Approval', 'Rejections & Fixes', 'Policy & Account', 'Monetization', 'Content & SEO', 'Blogging Basics', 'AI Tools',
+]
 
 const sections = [
   {
     title: 'Main Pages',
     links: [
-      { href: '/',         label: 'Home',          desc: 'Landing page and product overview' },
-      { href: '/pricing',  label: 'Pricing',        desc: 'Plans, pricing, and feature comparison' },
-      { href: '/about',    label: 'About Us',       desc: 'Our story, mission, and values' },
-      { href: '/contact',  label: 'Contact',        desc: 'Get in touch with our team' },
-    ],
-  },
-  {
-    title: 'Account',
-    links: [
-      { href: '/auth/login',  label: 'Sign In',       desc: 'Sign in to your account' },
-      { href: '/auth/signup', label: 'Sign Up',        desc: 'Create a free account' },
-    ],
-  },
-  {
-    title: 'Dashboard',
-    links: [
-      { href: '/dashboard',           label: 'Dashboard',    desc: 'Run scans and view your overview' },
-      { href: '/dashboard/scans',     label: 'My Scans',     desc: 'View your complete scan history' },
-      { href: '/dashboard/results',   label: 'Scan Results', desc: 'View detailed scan reports' },
-      { href: '/dashboard/ai-tools',  label: 'AI Tools',     desc: 'Content rewriting and generators (Pro)' },
-      { href: '/dashboard/settings',  label: 'Settings',     desc: 'Account and billing settings' },
+      { href: '/',        label: 'Home',      desc: 'Featured guides and publisher insights' },
+      { href: '/blog',    label: 'All Guides', desc: 'Every article, newest first' },
+      { href: '/about',   label: 'About Us',  desc: 'Who writes this blog and why' },
+      { href: '/contact', label: 'Contact',   desc: 'Get in touch with the editor' },
     ],
   },
   {
     title: 'Legal',
     links: [
-      { href: '/privacy', label: 'Privacy Policy',  desc: 'How we collect and use your data' },
-      { href: '/terms',   label: 'Terms of Service', desc: 'Terms and conditions of use' },
-      { href: '/sitemap', label: 'Sitemap',          desc: 'All pages on AdSense Checker AI' },
+      { href: '/privacy',    label: 'Privacy Policy',   desc: 'How we collect and use your data' },
+      { href: '/terms',      label: 'Terms of Service', desc: 'Terms and conditions of use' },
+      { href: '/disclaimer', label: 'Disclaimer',       desc: 'Editorial and affiliation disclaimer' },
     ],
   },
+  ...CATEGORY_ORDER.map((category) => ({
+    title: category,
+    links: POSTS.filter((p) => p.category === category).map((p) => ({
+      href: `/blog/${p.slug}`,
+      label: p.title,
+      desc: `${p.readMinutes} min read`,
+    })),
+  })),
 ]
 
 export default function SitemapPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      <main id="main-content">
       <div className="container mx-auto px-6 py-16 max-w-4xl">
         <div className="mb-10">
-          <h1 className="text-3xl font-black text-foreground mb-2">Sitemap</h1>
+          <h1 className="text-3xl font-semibold text-foreground mb-2">Sitemap</h1>
           <p className="text-sm text-muted-foreground">All pages on AdSense Checker AI</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {sections.map(({ title, links }) => (
             <div key={title}>
-              <h2 className="text-xs font-bold text-primary uppercase tracking-widest mb-4">{title}</h2>
+              <h2 className="text-xs font-semibold text-primary mb-4">{title}</h2>
               <div className="space-y-2">
                 {links.map(({ href, label, desc }) => (
-                  <Link key={href} href={href} className="flex items-center gap-3 p-3 rounded-xl border border-border/60 bg-card hover:border-primary/40 hover:shadow-sm transition-all group">
+                  <Link key={href} href={href} className="flex items-center gap-3 p-3 rounded-lg border border-border/60 bg-card hover:border-foreground/20 transition-colors group">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-foreground">{label}</p>
                       <p className="text-xs text-muted-foreground">{desc}</p>
@@ -69,6 +74,7 @@ export default function SitemapPage() {
           ))}
         </div>
       </div>
+      </main>
       <SiteFooter />
     </div>
   )

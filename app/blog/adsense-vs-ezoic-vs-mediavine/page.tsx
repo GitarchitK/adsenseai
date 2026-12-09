@@ -1,62 +1,32 @@
+import { Sources } from '@/components/sources'
+import { RelatedPosts } from '@/components/related-posts'
+import { postMetadata } from '@/lib/seo'
+import { AuthorBox } from '@/components/author-box'
+import { ArticleSection, ArticleSubheading, ArticleList } from '@/components/article'
+import type { Metadata } from 'next'
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
 
-const articleSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: 'AdSense vs Ezoic vs Mediavine: Which is Best in 2026?',
-  description: 'Comparing Google AdSense, Ezoic, and Mediavine. Discover which ad network is best for your blog traffic level and niche in 2026.',
-  image: 'https://www.adsensechecker.in/og-image.png',
-  author: {
-    '@type': 'Person',
-    name: 'Archit Karmakar',
-    url: 'https://www.adsensechecker.in/about'
-  },
-  publisher: {
-    '@type': 'Organization',
-    name: 'AdSense Checker AI',
-    logo: {
-      '@type': 'ImageObject',
-      url: 'https://www.adsensechecker.in/logo.png'
-    }
-  },
-  datePublished: '2026-05-29',
-  dateModified: '2026-05-29'
-}
-
-const breadcrumbSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.adsensechecker.in' },
-    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://www.adsensechecker.in/blog' },
-    { '@type': 'ListItem', position: 3, name: 'AdSense vs Ezoic vs Mediavine', item: 'https://www.adsensechecker.in/blog/adsense-vs-ezoic-vs-mediavine' }
-  ]
-}
+export const metadata = postMetadata('adsense-vs-ezoic-vs-mediavine')
 
 export default function AdsenseVsEzoicMediavine() {
   return (
     <div className="min-h-screen bg-background">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <Navbar />
+      <main id="main-content">
       
       <article className="container mx-auto px-6 py-16 max-w-3xl">
         <div className="mb-10">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-widest mb-4">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary mb-4">
             Monetization
           </div>
-          <h1 className="text-3xl md:text-4xl font-black text-foreground mb-4 leading-tight">
+          <h1 className="text-3xl md:text-4xl font-semibold text-foreground mb-4 leading-tight">
             AdSense vs Ezoic vs Mediavine: Which is Best in 2026?
           </h1>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground mb-6">
-            <span className="font-semibold text-foreground">By Archit Karmakar</span>
-            <span>•</span>
-            <span>May 29, 2026</span>
-          </div>
+          <AuthorBox slug="adsense-vs-ezoic-vs-mediavine" />
           <p className="text-lg text-muted-foreground leading-relaxed">
             When monetizing a website with display ads, publishers usually face a big decision: Should you stick with Google AdSense, or upgrade to a premium network like Ezoic or Mediavine? Let's break down the pros, cons, and traffic requirements of each for 2026.
           </p>
@@ -64,96 +34,118 @@ export default function AdsenseVsEzoicMediavine() {
 
         <div className="prose prose-sm max-w-none space-y-8 text-foreground">
           <p>
-            Hi, I'm Archit Karmakar. Over my career, I've managed ad revenue across all three of these major networks. The truth is, there is no single "best" network—it entirely depends on what stage your blog is at right now.
+            Hi, I'm Archit Karmakar. The truth is, there is no single "best" network—it entirely depends on what stage your blog is at right now.
           </p>
 
-          <h2 className="text-2xl font-black text-foreground mt-8 mb-4">1. Google AdSense: Best for Beginners</h2>
+          <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">1. Google AdSense: Best for Beginners</h2>
           <p>
-            Google AdSense is the starting point for 99% of bloggers. It's the most accessible network and incredibly easy to integrate.
+            Google AdSense is the starting point for most bloggers. It's the most accessible network and incredibly easy to integrate.
           </p>
           <ul className="space-y-2">
             <li><strong>Traffic Requirement:</strong> None! You can apply with 0 traffic.</li>
-            <li><strong>Pros:</strong> Easy setup, no minimum traffic, auto-ads feature is very hands-off, 100% reliable payouts.</li>
+            <li><strong>Pros:</strong> Easy setup, no minimum traffic, auto-ads feature is very hands-off, reliable monthly payouts.</li>
             <li><strong>Cons:</strong> Lower RPMs (revenue per thousand impressions) compared to premium networks, strict approval process regarding content quality.</li>
           </ul>
           <p>
             <strong>The Verdict:</strong> AdSense is perfect for sites with less than 10,000 monthly pageviews. Getting approved here proves your site is high-quality and sets the foundation for future upgrades.
           </p>
 
-          <h2 className="text-2xl font-black text-foreground mt-8 mb-4">2. Ezoic: Best for Growing Sites</h2>
+          <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">2. Ezoic: Best for Growing Sites</h2>
           <p>
             Ezoic is an AI-driven ad testing platform. It uses machine learning to place ads in locations that maximize revenue without ruining user experience. Ezoic actually acts as a Google Certified Publishing Partner.
           </p>
           <ul className="space-y-2">
-            <li><strong>Traffic Requirement:</strong> Originally 10,000 pageviews/month, but they now have the "Access Now" program for smaller sites (though approval is strict).</li>
-            <li><strong>Pros:</strong> Significantly higher RPMs than AdSense (often 2x to 3x higher), detailed analytics, automated split-testing.</li>
+            <li><strong>Traffic Requirement:</strong> No fixed traffic minimum for most sites through its "Access Now" program, though Ezoic still reviews each site.</li>
+            <li><strong>Pros:</strong> Significantly higher RPMs than AdSense (often higher, though results vary by site), detailed analytics, automated split-testing.</li>
             <li><strong>Cons:</strong> Setup can be highly technical (requires changing nameservers or using Cloudflare), can slow down site speed if not configured correctly, complex dashboard.</li>
           </ul>
           <p>
             <strong>The Verdict:</strong> Use Ezoic once you hit 10,000 to 50,000 pageviews. It's the perfect stepping stone to dramatically increase your earnings while you grow.
           </p>
 
-          <h2 className="text-2xl font-black text-foreground mt-8 mb-4">3. Mediavine: Best for Established Blogs</h2>
+          <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">3. Mediavine: Best for Established Blogs</h2>
           <p>
-            Mediavine is widely considered the holy grail of ad networks for lifestyle, food, travel, and finance bloggers. It's a premium managed network with high advertiser quality.
+            Mediavine is one of the most sought-after ad networks for lifestyle, food, travel, and finance bloggers. It's a premium managed network with high advertiser quality.
           </p>
           <ul className="space-y-2">
-            <li><strong>Traffic Requirement:</strong> Minimum 50,000 sessions (not pageviews) in the last 30 days, verified by Google Analytics.</li>
+            <li><strong>Traffic Requirement:</strong> 50,000 sessions in the last 30 days for its main program, measured in Google Analytics. Mediavine also runs a separate program for smaller sites with a lower entry point — check its site for current terms.</li>
             <li><strong>Pros:</strong> Extremely high RPMs, premium support, minimal impact on site speed, highly vetted advertisers.</li>
             <li><strong>Cons:</strong> Very strict traffic requirements, long approval wait times, requires exclusivity (you can't run AdSense simultaneously).</li>
           </ul>
           <p>
-            <strong>The Verdict:</strong> If you meet the 50k sessions requirement, apply to Mediavine immediately. The revenue jump is usually life-changing for bloggers.
+            <strong>The Verdict:</strong> If you meet the 50k sessions requirement, apply to Mediavine immediately. Many publishers see a substantial revenue increase.
           </p>
 
-          <h2 className="text-2xl font-black text-foreground mt-8 mb-4">The Growth Strategy for 2026</h2>
+          <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">The Growth Strategy for 2026</h2>
           <p>
             Here is the exact path I recommend for new publishers:
           </p>
           <div className="space-y-4">
             <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-lg border border-border/60">
-              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold">1</span>
+              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-muted text-primary font-semibold">1</span>
               <div>
-                <p className="font-bold text-foreground">Launch to 10k Pageviews: Google AdSense</p>
+                <p className="font-semibold text-foreground">Launch to 10k Pageviews: Google AdSense</p>
                 <p className="text-muted-foreground text-sm">Focus purely on content creation. Get AdSense approved to monetize your early traffic and validate your niche.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-lg border border-border/60">
-              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold">2</span>
+              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-muted text-primary font-semibold">2</span>
               <div>
-                <p className="font-bold text-foreground">10k to 50k Sessions: Ezoic</p>
+                <p className="font-semibold text-foreground">10k to 50k Sessions: Ezoic</p>
                 <p className="text-muted-foreground text-sm">Upgrade to Ezoic to maximize revenue from your growing traffic and fund further content production.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-lg border border-border/60">
-              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold">3</span>
+              <span className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-muted text-primary font-semibold">3</span>
               <div>
-                <p className="font-bold text-foreground">50k+ Sessions: Mediavine</p>
+                <p className="font-semibold text-foreground">50k+ Sessions: Mediavine</p>
                 <p className="text-muted-foreground text-sm">Make the switch to Mediavine for premium ad rates, better site speed, and dedicated account management.</p>
               </div>
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-primary/5 border border-primary/20 my-8">
-            <p className="font-bold text-foreground mb-2">Step 1: Get Approved for AdSense</p>
-            <p className="text-sm text-muted-foreground mb-4">
-              Before you can think about Mediavine, you need to conquer AdSense. Use our AI tool to ensure your site is perfectly optimized for approval.
+          <ArticleSection title="Can You Run AdSense Alongside Ezoic or Mediavine?">
+            <p>
+              It depends on the network. Ezoic works as a layer that can include AdSense demand among its bidders, so many
+              publishers keep their AdSense account connected. Premium managed networks such as Mediavine typically ask for
+              exclusivity over your display ads, which means removing your own AdSense code when you join. Terms change, so read
+              each network’s current requirements before you switch.
             </p>
-            <Link href="/">
-              <Button className="gap-2 rounded-xl">
-                Check AdSense Eligibility <ArrowRight className="h-4 w-4" />
+          </ArticleSection>
+
+          <ArticleSection title="What to Prepare Before Switching">
+            <ArticleList ordered>
+              <li>Export at least three months of AdSense reports so you can compare Page RPM fairly afterwards.</li>
+              <li>Check your analytics setup — premium networks verify traffic through Google Analytics.</li>
+              <li>Fix Core Web Vitals issues first. More ads on a slow site makes the problem worse.</li>
+              <li>Plan the switch for a normal month, not the busy holiday season, so the comparison isn’t skewed.</li>
+              <li>Keep your AdSense account in good standing even if you pause it. It is your fallback.</li>
+            </ArticleList>
+          </ArticleSection>
+
+          <div className="p-6 rounded-lg bg-muted/40 border border-border my-8">
+            <p className="font-semibold text-foreground mb-2">Step 1: Get Approved for AdSense</p>
+            <p className="text-sm text-muted-foreground mb-4">
+              Before you can think about Mediavine, you need to conquer AdSense. Use our approval checklist to make sure your site is ready for review.
+            </p>
+            <Link href="/blog/adsense-approval-requirements">
+              <Button className="gap-2 rounded-lg">
+                Open the Approval Checklist <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
 
         </div>
       
-          <div className="mt-12 p-6 bg-primary/5 rounded-2xl border border-primary/20">
-            <h3 className="text-xl font-bold mb-2 text-foreground">Ready to get approved?</h3>
-            <p className="text-muted-foreground">Use our AI-powered tool to <Link href="/" className="text-primary hover:underline font-bold">AdSense readiness score</Link> and get a step-by-step roadmap to monetization.</p>
+          <div className="mt-12 p-6 bg-muted/40 rounded-lg border border-border">
+            <h3 className="text-xl font-semibold mb-2 text-foreground">Ready to get approved?</h3>
+            <p className="text-muted-foreground">Work through our <Link href="/blog/adsense-approval-requirements" className="text-primary hover:underline font-semibold">AdSense approval checklist</Link> to confirm your site meets every requirement before you apply.</p>
           </div>
   
       </article>
+        <Sources slug="adsense-vs-ezoic-vs-mediavine" />
+      </main>
+      <RelatedPosts slug="adsense-vs-ezoic-vs-mediavine" />
       <SiteFooter />
     </div>
   )

@@ -1,3 +1,7 @@
+import { Sources } from '@/components/sources'
+import { RelatedPosts } from '@/components/related-posts'
+import { postMetadata } from '@/lib/seo'
+import { ArticleSection, ArticleSubheading, ArticleList } from '@/components/article'
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
 import { AuthorBox } from '@/components/author-box'
@@ -6,81 +10,37 @@ import { Button } from '@/components/ui/button'
 import { AlertCircle, CheckCircle2, ArrowRight, ShieldAlert, FileText, Check, XCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
-  title: 'Why AdSense Keeps Rejecting Your Site & How to Fix It (2026 Guide)',
-  description: 'Stuck in an endless loop of AdSense rejection emails? Learn the top 8 official reasons Google rejects applications and follow our exact step-by-step fixes.',
-  keywords: ['reasons of google adsense rejection', 'google adsense common rejection reasons', 'why is adsense taking so long', 'google adsense rejection reasons official'],
-  alternates: { canonical: 'https://www.adsensechecker.in/blog/why-adsense-keeps-rejecting-my-site' },
-  openGraph: {
-    type: 'article',
-    title: 'Why AdSense Keeps Rejecting Your Site & How to Fix It (2026 Guide)',
-    description: 'The official reasons Google rejects AdSense applications and how to fix them.',
-    url: 'https://www.adsensechecker.in/blog/why-adsense-keeps-rejecting-my-site',
-    siteName: 'AdSense Approval Checker AI',
-  },
-}
-
-const articleSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'TechArticle',
-  headline: 'Why AdSense Keeps Rejecting Your Site & How to Fix It (2026 Guide)',
-  url: 'https://www.adsensechecker.in/blog/why-adsense-keeps-rejecting-my-site',
-  datePublished: '2025-01-01',
-  dateModified: '2026-07-14',
-  author: {
-    '@type': 'Person',
-    name: 'Archit Karmakar',
-    jobTitle: 'AdSense Compliance Specialist',
-    worksFor: { '@type': 'Organization', name: 'Navroll Studio' },
-    url: 'https://www.adsensechecker.in/about',
-  },
-  publisher: {
-    '@type': 'Organization',
-    name: 'AdSense Approval Checker AI',
-    url: 'https://www.adsensechecker.in',
-  },
-  mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://www.adsensechecker.in/blog/why-adsense-keeps-rejecting-my-site' },
-}
-
-const breadcrumbSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.adsensechecker.in' },
-    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://www.adsensechecker.in/blog' },
-    { '@type': 'ListItem', position: 3, name: 'Why AdSense Keeps Rejecting', item: 'https://www.adsensechecker.in/blog/why-adsense-keeps-rejecting-my-site' },
-  ],
-}
+export const metadata = postMetadata('why-adsense-keeps-rejecting-my-site')
 
 const reasons = [
   {
     title: '1. "Low Value Content" — The #1 Rejection Trigger',
-    problem: 'Your articles are too short, too generic, or contain AI-generated text without human curation. Google Quality Raters assign low ratings to repetitive information.',
-    fix: 'Expand weak posts to 1,000+ words. Add unique insights, screenshots, data tables, and an author bio box to every page.',
+    problem: 'Your articles are too short, too generic, or mass-produced without real editing, so they add little that is not already available elsewhere.',
+    fix: 'Expand or merge weak posts until each fully answers its topic. Add original examples, screenshots, data, and a visible author.',
     critical: true,
   },
   {
     title: '2. Missing Privacy Policy with Google Cookie Clause',
-    problem: 'AdSense requires a comprehensive Privacy Policy page on every site. Missing DoubleClick cookie disclosures results in automatic rejection.',
-    fix: 'Ensure your Privacy Policy explicitly discloses Google AdSense, DoubleClick cookies, and opt-out links.',
+    problem: 'AdSense requires a privacy policy that discloses how Google and other vendors use cookies to serve ads. Without it the site does not meet the program’s requirements.',
+    fix: 'State that third parties including Google use cookies to serve ads, and link to Google’s Ads Settings so visitors can opt out.',
     critical: true,
   },
   {
-    title: '3. Insufficient Content Volume (Fewer than 25 Posts)',
-    problem: 'A website with fewer than 20–25 articles rarely demonstrates enough authority or contextual ad space.',
-    fix: 'Publish at least 25–30 comprehensive articles before applying. Focus on depth over volume.',
+    title: '3. Not Enough Content to Review',
+    problem: 'Google sets no minimum, but a site with a handful of posts rarely shows reviewers a real publication.',
+    fix: 'Build out the site first. Most approved blogs have 20–30 substantial articles on one topic when they apply.',
     critical: true,
   },
   {
     title: '4. Copied, Scraped, or Paraphrased Content',
-    problem: 'If your text relies heavily on Wikipedia, press releases, or news feeds without added analysis, Google flags it for copyright risk.',
+    problem: 'If your text relies heavily on Wikipedia, press releases, or news feeds without added analysis, Google treats it as replicated content.',
     fix: 'Rewrite flagged sections completely. Add original opinions, test results, and original commentary.',
     critical: true,
   },
   {
     title: '5. Missing E-E-A-T & Contact Information',
-    problem: 'Sites lacking an About Us page, real author bios, or contact forms are viewed as untrustworthy.',
-    fix: 'Add visible author bio cards, an About Us page detailing your team, and a working Contact form.',
+    problem: 'Sites that hide who runs them — no About page, no author names, no way to make contact — are harder to trust.',
+    fix: 'Add author names and short bios, an About page, and a working contact email.',
     critical: true,
   },
   {
@@ -94,16 +54,15 @@ const reasons = [
 export default function WhyAdsenseKeepsRejectingMySite() {
   return (
     <div className="min-h-screen bg-background">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <Navbar />
+      <main id="main-content">
 
       <article className="container mx-auto px-6 py-12 max-w-4xl">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-widest mb-3 bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-3 bg-muted/40 px-3 py-1 rounded-md border border-border">
             <ShieldAlert className="h-3.5 w-3.5" /> Troubleshooting Guide
           </div>
-          <h1 className="text-3xl md:text-5xl font-black text-foreground mb-4 leading-tight">
+          <h1 className="text-3xl md:text-5xl font-semibold text-foreground mb-4 leading-tight">
             Why AdSense Keeps Rejecting Your Site & How to Fix It (2026 Master Guide)
           </h1>
           <p className="text-lg text-muted-foreground leading-relaxed">
@@ -111,34 +70,34 @@ export default function WhyAdsenseKeepsRejectingMySite() {
           </p>
         </div>
 
-        <AuthorBox publishedDate="January 01, 2025" updatedDate="July 14, 2026" readTime="11 min read" />
+        <AuthorBox slug="why-adsense-keeps-rejecting-my-site" />
 
         <div className="prose prose-sm md:prose-base max-w-none space-y-10 text-foreground leading-relaxed">
           
           <section className="space-y-4">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground">The Real Causes of AdSense Rejections</h2>
+            <h2 className="text-2xl md:text-3xl font-semibold text-foreground">The Real Causes of AdSense Rejections</h2>
             <p>
-              Google receives over 100,000 AdSense applications every month. To handle this volume, Google uses automated AI bots alongside human reviewers. Most rejection emails provide generic template responses, leaving publishers confused.
+              AdSense rejection emails name a category — “Low value content”, “Policy violations”, “Site down or unavailable” — but rarely point to specific pages. That leaves you to work out which part of the site caused it. The reasons below are the ones we see most often, with the fix for each.
             </p>
           </section>
 
           <section className="space-y-6">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground">Top Rejection Reasons & Step-by-Step Fixes</h2>
+            <h2 className="text-2xl md:text-3xl font-semibold text-foreground">Top Rejection Reasons & Step-by-Step Fixes</h2>
             
             <div className="space-y-6">
               {reasons.map((r) => (
-                <div key={r.title} className="p-6 rounded-2xl border border-border/70 bg-card space-y-3">
+                <div key={r.title} className="p-6 rounded-lg border border-border/70 bg-card space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-bold text-foreground">{r.title}</h3>
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
-                      r.critical ? 'bg-red-500/10 text-red-500 border border-red-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                    <h3 className="text-lg font-semibold text-foreground">{r.title}</h3>
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-md shrink-0 ${
+                      r.critical ? 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
                     }`}>
                       {r.critical ? 'Critical' : 'Recommended'}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">{r.problem}</p>
-                  <div className="p-3 rounded-xl bg-primary/5 border border-primary/15 text-xs text-foreground font-medium flex items-start gap-2">
-                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-lg bg-muted/40 border border-border text-xs text-foreground font-medium flex items-start gap-2">
+                    <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span><strong>Fix:</strong> {r.fix}</span>
                   </div>
                 </div>
@@ -146,14 +105,67 @@ export default function WhyAdsenseKeepsRejectingMySite() {
             </div>
           </section>
 
-          <section className="p-8 rounded-3xl bg-gradient-to-br from-primary/10 via-background to-violet-500/10 border border-primary/25 text-center my-8">
-            <h2 className="text-2xl font-black text-foreground mb-3">Audit Your Site automatically Before Reapplying</h2>
-            <p className="text-sm text-muted-foreground max-w-xl mx-auto mb-6">
-              Use AdSense Checker AI to find exact policy risks on your pages before submitting your site for review again.
+          <ArticleSection title="What Each Rejection Message Actually Means">
+            <p>When a site is rejected, its status in AdSense changes to “Needs attention” with a reason. These are the messages publishers see most often:</p>
+            <ArticleSubheading>Low value content</ArticleSubheading>
+            <p>
+              The site doesn’t yet offer enough original, useful content. This is about substance, not a single page: thin posts,
+              rewritten material, and empty sections all count against you. Fix the weakest articles first, because a reviewer is
+              likely to land on them.
             </p>
-            <Link href="/auth/signup">
-              <Button size="lg" className="gap-2 rounded-xl shadow-lg shadow-primary/25">
-                Scan My Site Free <ArrowRight className="h-4 w-4" />
+            <ArticleSubheading>Valuable inventory: Under construction / No content</ArticleSubheading>
+            <p>
+              The site looks unfinished. Menus lead to empty categories, the homepage shows placeholder text, or some pages have
+              nothing on them. Remove or fill every empty page and make sure the homepage leads to real articles.
+            </p>
+            <ArticleSubheading>Site down or unavailable</ArticleSubheading>
+            <p>
+              Google couldn’t load the site. Check that the URL you registered is the one that actually serves (www or not, HTTP or
+              HTTPS), that robots.txt doesn’t block Google, and that your host or firewall isn’t rejecting crawlers.
+            </p>
+            <ArticleSubheading>Policy violations</ArticleSubheading>
+            <p>
+              Something on the site breaks the AdSense Program Policies — for example copyrighted material, adult or shocking
+              content, or misleading claims. Search the whole site, including old posts and comments, and remove the problem
+              content rather than hiding it.
+            </p>
+          </ArticleSection>
+
+          <ArticleSection title="A Step-by-Step Plan Before You Reapply">
+            <ArticleList ordered>
+              <li><strong className="text-foreground">Fix the named reason first.</strong> The email category tells you where to start, even if it isn’t the only problem.</li>
+              <li><strong className="text-foreground">Audit every page a reviewer could reach.</strong> Click through the menus, footer, categories, and tag pages. Remove or fill anything empty, broken, or unfinished.</li>
+              <li><strong className="text-foreground">Strengthen or remove the weakest posts.</strong> Expand thin articles, merge near-duplicates into one stronger post, and redirect what you remove so no links break.</li>
+              <li><strong className="text-foreground">Check the basics.</strong> Privacy policy with the ad-cookie disclosures, About and Contact pages, and the AdSense code on the exact URL you registered.</li>
+              <li><strong className="text-foreground">Let Google see the changes.</strong> Resubmit your sitemap in Search Console and inspect a few updated URLs before you request another review.</li>
+            </ArticleList>
+            <p>
+              Reapplying the same day with no real changes rarely works. There is no fixed waiting period, but the fixes need to be
+              live and crawlable before the next review starts.
+            </p>
+          </ArticleSection>
+
+          <ArticleSection title="When the Problem Isn’t Your Content">
+            <p>
+              Sometimes the content is fine and the rejection comes from setup. The most common cases are a site registered as
+              the non-www version while the code only loads on www, a security plugin that blocks Google’s crawler, or a cookie
+              banner that covers the whole page and hides the content. Open the site in a private window from a different network
+              and look at it the way a first-time visitor would.
+            </p>
+            <p>
+              If you were rejected for “Policy violations” but can’t find anything, check pages you no longer link to, old
+              comments, and embedded content from other sites. Those are easy to forget and still count.
+            </p>
+          </ArticleSection>
+
+          <section className="p-8 rounded-lg border border-border text-center my-8 bg-muted/40">
+            <h2 className="text-2xl font-semibold text-foreground mb-3">Audit Your Site Before Reapplying</h2>
+            <p className="text-sm text-muted-foreground max-w-xl mx-auto mb-6">
+              Use our approval checklist to find policy risks on your pages before submitting your site for review again.
+            </p>
+            <Link href="/blog/adsense-approval-requirements">
+              <Button size="lg" className="gap-2 rounded-lg">
+                Open the Approval Checklist <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </section>
@@ -161,6 +173,9 @@ export default function WhyAdsenseKeepsRejectingMySite() {
         </div>
       </article>
 
+        <Sources slug="why-adsense-keeps-rejecting-my-site" />
+      </main>
+      <RelatedPosts slug="why-adsense-keeps-rejecting-my-site" />
       <SiteFooter />
     </div>
   )
