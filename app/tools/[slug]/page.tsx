@@ -79,7 +79,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{tool.tagline}</p>
 
           <div className="mt-8">
-            <ToolRunner tool={{ slug: tool.slug, name: tool.name, fields: tool.fields, steps: tool.steps, inputLabel: tool.inputLabel }} />
+            <ToolRunner tool={{ slug: tool.slug, name: tool.name, fields: tool.fields, steps: tool.steps, inputLabel: tool.inputLabel, submitLabel: tool.submitLabel }} />
           </div>
 
           {(related.length > 0 || guide) && (

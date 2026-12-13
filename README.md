@@ -18,7 +18,7 @@ All blog content is statically authored in `app/blog/**/page.tsx`.
 - **UI**: `components/tools/`; **page copy**: `content/tools/`
 - **Plan**: `docs/SEO_TOOLS_PLAN.md`
 
-To add a tool: write its checks in `lib/seo/checks/`, add a runner, add page copy in `content/tools/`, then set `status: 'live'` in the registry. `npm test` fails if a live tool is missing a runner or copy.
+To add a tool: write its checks in `lib/seo/checks/`, add a runner in `lib/seo/tools/` (page-based or site-based), a result panel in `components/tools/visuals/`, page copy in `content/tools/`, then set `status: 'live'` in the registry. `npm test` fails if a live tool is missing a runner or copy.
 
 ## Local setup
 

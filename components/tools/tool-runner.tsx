@@ -10,10 +10,25 @@ import { IssueList } from './issue-list'
 import { ResultSkeleton, ScanProgress } from './scan-progress'
 import { SEVERITY } from './status'
 import { MetaTagsVisual } from './visuals/meta-tags'
+import { BrokenLinksVisual, HeadingsVisual, ImagesVisual, LinksVisual, ReadabilityVisual } from './visuals/content'
+import { IndexabilityVisual, RedirectsVisual, RobotsVisual, SchemaVisual, SecurityVisual, SitemapVisual } from './visuals/technical'
+import { SocialVisual } from './visuals/social'
 
 /** Tool-specific panels shown between the summary and the issue list. */
 const VISUALS: Record<string, ComponentType<{ data: Record<string, unknown> }>> = {
   'meta-tags': MetaTagsVisual,
+  'heading-structure': HeadingsVisual,
+  readability: ReadabilityVisual,
+  'image-seo': ImagesVisual,
+  'link-analyzer': LinksVisual,
+  'broken-links': BrokenLinksVisual,
+  'robots-txt': RobotsVisual,
+  'sitemap-validator': SitemapVisual,
+  'redirect-checker': RedirectsVisual,
+  indexability: IndexabilityVisual,
+  'schema-validator': SchemaVisual,
+  'security-headers': SecurityVisual,
+  'social-preview': SocialVisual,
 }
 
 const RECENT_KEY = 'seo-tools:recent'
@@ -40,7 +55,7 @@ function formatTime(iso: string) {
   }
 }
 
-export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fields' | 'steps' | 'inputLabel'> }) {
+export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fields' | 'steps' | 'inputLabel' | 'submitLabel'> }) {
   const [url, setUrl] = useState('')
   const [fields, setFields] = useState<Record<string, string>>(() =>
     Object.fromEntries((tool.fields ?? []).map((f) => [f.name, f.options?.[0]?.value ?? ''])),
@@ -106,6 +121,13 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
 
   const loading = state.kind === 'loading'
   const Visual = VISUALS[tool.slug]
+  // With extra fields the button goes last, so people fill everything in before submitting.
+  const hasFields = (tool.fields ?? []).length > 0
+  const submit = (
+    <Button type="submit" size="lg" disabled={loading} className="h-11 w-full sm:w-auto">
+      {loading ? 'Analyzing…' : tool.submitLabel ?? 'Analyze page'}
+    </Button>
+  )
 
   return (
     <div>
@@ -129,16 +151,14 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
             disabled={loading}
             aria-invalid={state.kind === 'error' || undefined}
             aria-describedby={state.kind === 'error' ? 'tool-error' : undefined}
-            className="h-11 min-w-0 flex-1 rounded-md border [&::-webkit-calendar-picker-indicator]:hidden border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-60 sm:text-sm"
+            className="h-11 w-full min-w-0 rounded-md border border-input [&::-webkit-calendar-picker-indicator]:hidden sm:flex-1 bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-60 sm:text-sm"
           />
           {recent.length > 0 && (
             <datalist id="tool-url-recent">
               {recent.map((u) => <option key={u} value={u} />)}
             </datalist>
           )}
-          <Button type="submit" size="lg" disabled={loading} className="h-11 sm:w-auto">
-            {loading ? 'Analyzing…' : 'Analyze page'}
-          </Button>
+          {!hasFields && submit}
         </div>
 
         {(tool.fields ?? []).length > 0 && (
@@ -172,6 +192,7 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
             ))}
           </div>
         )}
+        {hasFields && <div className="mt-4 flex sm:justify-end">{submit}</div>}
 
         {state.kind === 'error' && (
           <p id="tool-error" role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-400">

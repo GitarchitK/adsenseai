@@ -1,6 +1,6 @@
 # SEO Tools Suite — Plan
 
-Status: **draft for approval** · Branch: `site-redesign-adsense-readiness` · Date: 2026-12-13
+Status: **Phase 0 and Phase 1 built** (13 of 24 tools live) · Branch: `seo-tools-suite` · Date: 2026-12-13
 
 Goal: add 24 working SEO tools to adsensechecker.in. A visitor enters a URL, the site scans it, and they get a clear report that says what is wrong, why it matters, and exactly how to fix it, with the most important fixes first. OpenAI is used to turn raw scan data into a prioritised, plain-English action plan and to do the jobs rules can't (content quality, rewrites, schema suggestions).
 
@@ -121,7 +121,7 @@ interface CheckResult {
 
 ### 3.3 Scoring
 
-- Each check has a weight (critical 10, warning 4, notice 1). Category score = weight passed ÷ weight possible × 100. Overall score = weighted average of categories (Technical 25%, On-page 20%, Content 20%, Performance 20%, Social 5%, AI visibility 10%).
+- Each problem removes a share of the remaining score: critical 25%, warning 10%, notice 3% (one critical → 75, one warning → 90). This keeps tools with few checks from swinging to 0 on a single issue. Category scores use the same rule; overall score = weighted average of categories (Technical 25%, On-page 20%, Content 20%, Performance 20%, Social 5%, AI visibility 10%).
 - Score bands: 90–100 Good · 70–89 Needs work · 0–69 Poor. Colours follow the existing palette plus a green/amber/red status set that passes WCAG AA in light and dark mode.
 - Priority list = sort by (severity weight × pages affected) ÷ effort. AI rewrites the top items into a plain-English plan but cannot change the order or the scores.
 
@@ -238,8 +238,8 @@ lib/seo/                            engine (section 3.1)
 
 | Phase | Scope | Result |
 |-------|-------|--------|
-| **0. Foundation** | Engine skeleton (fetcher with SSRF protection, parser, result format, scoring, registry), shared UI components, rate limiting + cache, env setup, test setup, `/tools` hub. | Any tool can now be added in a few hours. |
-| **1. Core tools (15)** | #3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21 + Image & Schema without AI. All deterministic. | Half the suite live, zero AI cost. |
+| **0. Foundation** ✅ | Engine skeleton (fetcher with SSRF protection, parser, result format, scoring, registry), shared UI components, rate limiting + cache, env setup, test setup, `/tools` hub. | Any tool can now be added in a few hours. |
+| **1. Core tools (12)** ✅ | #3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21 + Image & Schema without AI. All deterministic. | Half the suite live, zero AI cost. |
 | **2. Performance + audit** | PSI client, #17, 18, 19, 20, crawler, Full Audit (#1) without AI, report storage, share link, PDF. | Full site report works end to end. |
 | **3. AI layer** | `ai.ts`, AI executive summary + priority plan in the audit, #2, 5, 6, 22, 23, 24, AI parts of #8 and #15, Turnstile, daily budget. | All 24 tools live. |
 | **4. Polish** | Golden-site pass, copy review, explainer content for all tool pages, nav/footer/sitemap/llms.txt updates, analytics events, performance tuning. | Ready to launch. |

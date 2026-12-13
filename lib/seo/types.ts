@@ -38,6 +38,14 @@ export interface Hop {
   location?: string
 }
 
+export interface TlsInfo {
+  validFrom: string
+  validTo: string
+  issuer: string | null
+  subject: string | null
+  protocol: string | null
+}
+
 export interface FetchResult {
   /** URL that was requested. */
   requestedUrl: string
@@ -54,6 +62,10 @@ export interface FetchResult {
   /** Time to final response headers, ms. */
   timeMs: number
   contentType: string
+  /** Undecoded body, only when requested. */
+  raw?: Buffer
+  /** Certificate of the final https response. */
+  tls?: TlsInfo
 }
 
 export interface Heading {
@@ -77,6 +89,12 @@ export interface ImageInfo {
   width?: string
   height?: string
   loading?: string
+  srcset?: string
+}
+
+export interface Resource {
+  kind: 'script' | 'style' | 'image' | 'iframe' | 'media' | 'form'
+  url: string
 }
 
 /** Everything a check needs from one page, parsed once. */
@@ -107,9 +125,21 @@ export interface PageSnapshot {
   images: ImageInfo[]
   /** Raw JSON-LD blocks as strings (parsing and validation is a check's job). */
   jsonLd: string[]
+  /** schema.org types declared with microdata (itemtype) or RDFa (typeof). */
+  microdataTypes: string[]
+  /** <meta http-equiv="refresh"> content, if any. */
+  metaRefresh: string | null
+  /** Sub-resources the page loads (for mixed-content and weight checks). */
+  resources: Resource[]
   /** Visible body text, whitespace-collapsed. */
   text: string
   wordCount: number
+  /** Text of the main content area (article/main), without navigation, header, footer and sidebars. */
+  mainText: string
+  mainWordCount: number
+  /** Paragraph texts inside the main content area. */
+  paragraphs: string[]
+  tls?: TlsInfo
 }
 
 export interface ToolResult {

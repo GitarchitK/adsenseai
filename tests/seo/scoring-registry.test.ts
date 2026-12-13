@@ -12,18 +12,19 @@ const r = (severity: CheckResult['severity'], extra: Partial<CheckResult> = {}):
 })
 
 describe('scoring', () => {
-  it('weights failures by severity and passed checks by impact', () => {
+  it('takes a share off for each problem, whatever the number of passed checks', () => {
     expect(scoreResults([])).toBe(100)
-    expect(scoreResults([r('passed', { impact: 'critical' }), r('critical')])).toBe(50)
-    // 10 earned of 10 + 4.
-    expect(scoreResults([r('passed', { impact: 'critical' }), r('warning')])).toBe(71)
-    expect(scoreResults([r('notice')])).toBe(0)
+    expect(scoreResults([r('passed'), r('passed')])).toBe(100)
+    expect(scoreResults([r('critical')])).toBe(75)
+    expect(scoreResults([r('passed'), r('passed'), r('warning')])).toBe(90)
+    expect(scoreResults([r('notice')])).toBe(97)
+    expect(scoreResults([r('critical'), r('critical'), r('critical'), r('critical')])).toBe(32)
   })
 
   it('counts, bands and category scores', () => {
     const list = [r('critical'), r('passed', { category: 'technical' }), r('warning')]
     expect(countBySeverity(list)).toEqual({ critical: 1, warning: 1, notice: 0, passed: 1 })
-    expect(scoreByCategory(list)).toEqual({ onpage: 0, technical: 100 })
+    expect(scoreByCategory(list)).toEqual({ onpage: 68, technical: 100 })
     expect(overallScore({ technical: 100, onpage: 0 })).toBe(56)
     expect([scoreBand(95), scoreBand(75), scoreBand(10)]).toEqual(['good', 'fair', 'poor'])
   })

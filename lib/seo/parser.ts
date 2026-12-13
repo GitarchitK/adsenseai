@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio'
-import type { FetchResult, Heading, ImageInfo, LinkInfo, PageSnapshot } from './types'
+import type { FetchResult, Heading, ImageInfo, LinkInfo, PageSnapshot, Resource } from './types'
 import { resolveUrl, sameSite } from './url'
 
 const BLOCKS =
@@ -75,11 +75,34 @@ export function parsePage(res: FetchResult): PageSnapshot {
         width: $(el).attr('width'),
         height: $(el).attr('height'),
         loading: $(el).attr('loading'),
+        srcset: $(el).attr('srcset') || $(el).attr('data-srcset'),
       }
     })
     .get()
 
   const iconHref = $('link[rel~="icon" i]').first().attr('href')
+
+  const resources: Resource[] = []
+  const addRes = (kind: Resource['kind'], raw: string | undefined) => {
+    const url = raw ? resolveUrl(raw, base) : null
+    if (url) resources.push({ kind, url })
+  }
+  $('script[src]').each((_, el) => addRes('script', $(el).attr('src')))
+  $('link[rel~="stylesheet" i][href]').each((_, el) => addRes('style', $(el).attr('href')))
+  $('img[src]').each((_, el) => addRes('image', $(el).attr('src')))
+  $('iframe[src]').each((_, el) => addRes('iframe', $(el).attr('src')))
+  $('video[src], audio[src], source[src]').each((_, el) => addRes('media', $(el).attr('src')))
+  $('form[action]').each((_, el) => addRes('form', $(el).attr('action')))
+
+  // Only schema.org vocabularies: MediaWiki and others use typeof for their own (mw:File…).
+  const microdataTypes = [
+    ...$('[itemtype]').map((_, el) => clean($(el).attr('itemtype'))).get(),
+    ...$('[vocab*="schema.org"] [typeof], [vocab*="schema.org"][typeof], [typeof^="schema:"]').map((_, el) => clean($(el).attr('typeof'))).get(),
+  ]
+    .flatMap((t) => t.split(' '))
+    .filter((t) => /schema\.org\//i.test(t) || /^schema:/i.test(t) || /^[A-Z][A-Za-z]+$/.test(t))
+    .map((t) => t.replace(/^https?:\/\/schema\.org\//i, '').replace(/^schema:/i, ''))
+    .filter(Boolean)
 
   // Visible text: drop non-content elements before reading the body.
   const body = $('body').clone()
@@ -90,7 +113,16 @@ export function parsePage(res: FetchResult): PageSnapshot {
   })
   body.find('br').replaceWith(' ')
   const text = clean(body.text())
-  const wordCount = text ? text.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0
+  const wordCount = countWords(text)
+
+  // Main content: the largest <article>, else <main>/[role=main], else the body without page furniture.
+  // One <article> is the content; several (a blog index or archive) means a listing, so use <main> or the body.
+  const articles = body.find('article').toArray()
+  const mainEl = (articles.length === 1 ? articles[0] : undefined) ?? body.find('main, [role="main"]').first().get(0)
+  const main = mainEl ? $(mainEl) : body.clone()
+  if (!mainEl) main.find('header, nav, footer, aside, form, [role="navigation"], [role="banner"], [role="contentinfo"]').remove()
+  const mainText = clean(main.text())
+  const paragraphs = main.find('p').map((_, el) => clean($(el).text())).get().filter((t) => t.length > 0)
 
   return {
     url: res.requestedUrl,
@@ -118,7 +150,18 @@ export function parsePage(res: FetchResult): PageSnapshot {
     links,
     images,
     jsonLd,
+    microdataTypes: [...new Set(microdataTypes)],
+    metaRefresh: firstContent($('meta[http-equiv="refresh" i]')),
+    resources,
     text,
     wordCount,
+    mainText,
+    mainWordCount: countWords(mainText),
+    paragraphs,
+    tls: res.tls,
   }
+}
+
+export function countWords(text: string): number {
+  return text ? text.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0
 }

@@ -2,9 +2,10 @@ import http from 'node:http'
 import https from 'node:https'
 import dns from 'node:dns'
 import zlib from 'node:zlib'
+import type { TLSSocket } from 'node:tls'
 import type { LookupFunction } from 'node:net'
 import { assertPublicHost, isPublicIp, normalizeUrl } from './url'
-import { ScanError, type FetchResult, type Hop } from './types'
+import { ScanError, type FetchResult, type Hop, type TlsInfo } from './types'
 
 export const USER_AGENT =
   'Mozilla/5.0 (compatible; AdSenseCheckerBot/1.0; +https://www.adsensechecker.in/tools)'
@@ -19,6 +20,10 @@ export interface FetchOptions {
   /** Follow redirects (true) or return the first response (false). */
   followRedirects?: boolean
   accept?: string
+  /** Keep the undecoded body bytes in `raw` (e.g. for .gz sitemaps). */
+  keepRaw?: boolean
+  /** Body is binary (images): skip text decoding, keep `raw`. */
+  binary?: boolean
 }
 
 const DEFAULTS: Required<FetchOptions> = {
@@ -28,6 +33,8 @@ const DEFAULTS: Required<FetchOptions> = {
   method: 'GET',
   followRedirects: true,
   accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  keepRaw: false,
+  binary: false,
 }
 
 /**
@@ -54,6 +61,26 @@ interface RawResponse {
   headers: Record<string, string>
   body: Buffer
   truncated: boolean
+  tls?: TlsInfo
+}
+
+function tlsInfo(socket: unknown): TlsInfo | undefined {
+  const sock = socket as Partial<TLSSocket> | null
+  if (!sock?.getPeerCertificate) return undefined
+  try {
+    const cert = sock.getPeerCertificate()
+    if (!cert || !cert.valid_to) return undefined
+    const issuer = cert.issuer as unknown as Record<string, string> | undefined
+    return {
+      validFrom: new Date(cert.valid_from).toISOString(),
+      validTo: new Date(cert.valid_to).toISOString(),
+      issuer: issuer?.O ?? issuer?.CN ?? null,
+      subject: (cert.subject as unknown as Record<string, string> | undefined)?.CN ?? null,
+      protocol: sock.getProtocol?.() ?? null,
+    }
+  } catch {
+    return undefined
+  }
 }
 
 function requestOnce(url: URL, opts: Required<FetchOptions>, signal: AbortSignal): Promise<RawResponse> {
@@ -78,10 +105,11 @@ function requestOnce(url: URL, opts: Required<FetchOptions>, signal: AbortSignal
           if (v !== undefined) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v)
         }
         const status = res.statusCode ?? 0
+        const tls = url.protocol === 'https:' ? tlsInfo(res.socket) : undefined
         const isRedirect = status >= 300 && status < 400 && headers.location
         if (opts.method === 'HEAD' || isRedirect) {
           res.resume()
-          return resolve({ status, headers, body: Buffer.alloc(0), truncated: false })
+          return resolve({ status, headers, body: Buffer.alloc(0), truncated: false, tls })
         }
 
         const enc = (headers['content-encoding'] ?? '').toLowerCase()
@@ -100,11 +128,11 @@ function requestOnce(url: URL, opts: Required<FetchOptions>, signal: AbortSignal
             truncated = true
             chunks.push(chunk.subarray(0, chunk.length - (size - opts.maxBytes)))
             res.destroy()
-            return resolve({ status, headers, body: Buffer.concat(chunks), truncated })
+            return resolve({ status, headers, body: Buffer.concat(chunks), truncated, tls })
           }
           chunks.push(chunk)
         })
-        stream.on('end', () => resolve({ status, headers, body: Buffer.concat(chunks), truncated }))
+        stream.on('end', () => resolve({ status, headers, body: Buffer.concat(chunks), truncated, tls }))
         stream.on('error', (e) => (truncated ? undefined : reject(e)))
       },
     )
@@ -201,7 +229,9 @@ export async function safeFetch(input: string | URL, options: FetchOptions = {})
         status: res.status,
         headers: res.headers,
         hops,
-        body: res.body.length ? decode(res.body, contentType) : '',
+        body: res.body.length && !opts.binary ? decode(res.body, contentType) : '',
+        raw: opts.keepRaw || opts.binary ? res.body : undefined,
+        tls: res.tls,
         bytes: res.body.length,
         truncated: res.truncated,
         timeMs: Date.now() - start,

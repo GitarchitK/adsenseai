@@ -23,7 +23,7 @@ export interface ToolDef {
   /** One-line benefit for cards and the page subtitle. */
   tagline: string
   group: ToolGroup
-  /** Uses OpenAI. */
+  /** Uses OpenAI. Image SEO and Schema get AI suggestions in Phase 3; until then they are false. */
   ai: boolean
   /** Uses Google PageSpeed Insights. */
   psi: boolean
@@ -34,6 +34,8 @@ export interface ToolDef {
   fields?: ExtraField[]
   /** Label for the main input. Defaults to "Website or page URL". */
   inputLabel?: string
+  /** Submit button text. Defaults to "Analyze page". */
+  submitLabel?: string
   /** Named steps shown while scanning. */
   steps: string[]
   /** Related tool slugs for "Next steps". */
@@ -74,7 +76,7 @@ export const TOOLS: ToolDef[] = [
     steps: PAGE_STEPS, related: ['ai-meta-generator', 'heading-structure', 'social-preview'], guide: 'adsense-approval-requirements',
   },
   {
-    slug: 'heading-structure', name: 'Heading Structure Checker', group: 'onpage', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'heading-structure', name: 'Heading Structure Checker', group: 'onpage', ai: false, psi: false, status: 'live', phase: 1,
     tagline: 'See your H1–H6 outline and fix missing, duplicate or skipped headings.',
     steps: PAGE_STEPS, related: ['meta-tags', 'readability', 'content-quality'],
   },
@@ -90,24 +92,26 @@ export const TOOLS: ToolDef[] = [
     steps: [...PAGE_STEPS, 'AI review'], related: ['content-brief', 'content-quality', 'meta-tags'],
   },
   {
-    slug: 'readability', name: 'Readability Checker', group: 'onpage', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'readability', name: 'Readability Checker', group: 'onpage', ai: false, psi: false, status: 'live', phase: 1,
     tagline: 'Reading ease, grade level, and the sentences that are hardest to read.',
     steps: PAGE_STEPS, related: ['content-quality', 'heading-structure', 'keyword-analyzer'],
   },
   {
-    slug: 'image-seo', name: 'Image SEO Checker', group: 'onpage', ai: true, psi: false, status: 'planned', phase: 1,
+    slug: 'image-seo', name: 'Image SEO Checker', group: 'onpage', ai: false, psi: false, status: 'live', phase: 1,
     tagline: 'Missing alt text, oversized files, layout shift and lazy-loading problems.',
     steps: [...PAGE_STEPS, 'Checking image files'], related: ['page-weight', 'page-speed', 'meta-tags'],
   },
   {
-    slug: 'link-analyzer', name: 'Internal & External Link Analyzer', group: 'onpage', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'link-analyzer', name: 'Internal & External Link Analyzer', group: 'onpage', ai: false, psi: false, status: 'live', phase: 1,
     tagline: 'Every link on the page, with anchor text, nofollow and HTTP problems flagged.',
     steps: PAGE_STEPS, related: ['broken-links', 'redirect-checker', 'heading-structure'],
   },
 
   // ── Technical SEO ───────────────────────────────────────────
   {
-    slug: 'robots-txt', name: 'Robots.txt Tester', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'robots-txt', name: 'Robots.txt Tester', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Test URL',
+    inputLabel: 'Page URL to test',
     tagline: 'Find robots.txt errors and test whether any URL is blocked for any crawler.',
     fields: [{
       name: 'agent', label: 'Crawler', options: [
@@ -119,32 +123,38 @@ export const TOOLS: ToolDef[] = [
     steps: ['Fetching robots.txt', 'Parsing rules', 'Testing the URL'], related: ['sitemap-validator', 'indexability', 'ai-visibility'],
   },
   {
-    slug: 'sitemap-validator', name: 'XML Sitemap Validator', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'sitemap-validator', name: 'XML Sitemap Validator', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Check sitemap',
+    inputLabel: 'Website or sitemap URL',
     tagline: 'Find your sitemaps, validate them, and spot listed URLs that are broken or noindexed.',
     steps: ['Finding sitemaps', 'Validating XML', 'Sampling URLs'], related: ['robots-txt', 'indexability', 'broken-links'],
   },
   {
-    slug: 'broken-links', name: 'Broken Link Checker', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'broken-links', name: 'Broken Link Checker', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Check links',
     tagline: 'Check every link on a page and list the ones that return errors.',
     steps: [...PAGE_STEPS.slice(0, 2), 'Checking links'], related: ['link-analyzer', 'redirect-checker', 'sitemap-validator'],
   },
   {
-    slug: 'redirect-checker', name: 'Redirect Chain Checker', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'redirect-checker', name: 'Redirect Chain Checker', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Check redirects',
     tagline: 'See every redirect hop, find loops, and check HTTPS and www consistency.',
     steps: ['Following redirects', 'Checking variants'], related: ['indexability', 'security-headers', 'broken-links'],
   },
   {
-    slug: 'indexability', name: 'Indexability & Canonical Checker', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'indexability', name: 'Indexability & Canonical Checker', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Check indexability',
     tagline: 'One clear answer: can Google index this page, and if not, why not.',
     steps: [...PAGE_STEPS, 'Checking robots.txt'], related: ['robots-txt', 'redirect-checker', 'sitemap-validator'],
   },
   {
-    slug: 'schema-validator', name: 'Schema Markup Validator & Generator', group: 'technical', ai: true, psi: false, status: 'planned', phase: 1,
+    slug: 'schema-validator', name: 'Schema Markup Validator & Generator', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
     tagline: 'Validate your structured data, check rich result eligibility, and generate what’s missing.',
     steps: PAGE_STEPS, related: ['meta-tags', 'social-preview', 'ai-visibility'],
   },
   {
-    slug: 'security-headers', name: 'HTTP Headers & Security Checker', group: 'technical', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'security-headers', name: 'HTTP Headers & Security Checker', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Check headers',
     tagline: 'HTTPS, mixed content, security headers, compression and caching.',
     steps: PAGE_STEPS, related: ['redirect-checker', 'page-speed', 'indexability'],
   },
@@ -174,7 +184,8 @@ export const TOOLS: ToolDef[] = [
 
   // ── Search, social and AI writing ───────────────────────────
   {
-    slug: 'social-preview', name: 'Open Graph & Social Preview', group: 'serp', ai: false, psi: false, status: 'planned', phase: 1,
+    slug: 'social-preview', name: 'Open Graph & Social Preview', group: 'serp', ai: false, psi: false, status: 'live', phase: 1,
+    submitLabel: 'Preview shares',
     tagline: 'See how your page looks when shared on Facebook, X, LinkedIn and WhatsApp.',
     steps: [...PAGE_STEPS, 'Checking the share image'], related: ['meta-tags', 'schema-validator', 'ai-meta-generator'],
   },

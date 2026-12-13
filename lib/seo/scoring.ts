@@ -26,21 +26,22 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   'ai-visibility': 'AI visibility',
 }
 
-function weightOf(r: CheckResult): number {
-  if (r.severity === 'passed') return SEVERITY_WEIGHT[r.impact ?? 'warning']
-  return SEVERITY_WEIGHT[r.severity]
+/** Share of the remaining score each failed check removes. */
+export const SEVERITY_PENALTY: Record<Exclude<Severity, 'passed'>, number> = {
+  critical: 0.25,
+  warning: 0.1,
+  notice: 0.03,
 }
 
-/** 0–100. Passed weight divided by total weight. No checks = 100. */
+/**
+ * 0–100. Each problem removes a share of what's left: one critical problem gives 75, one warning 90,
+ * one notice 97. Multiplying (instead of dividing by the number of checks) keeps scores comparable
+ * between tools with 3 checks and tools with 30, and never drops to 0 for a single issue.
+ */
 export function scoreResults(results: CheckResult[]): number {
-  let total = 0
-  let earned = 0
-  for (const r of results) {
-    const w = weightOf(r)
-    total += w
-    if (r.severity === 'passed') earned += w
-  }
-  return total === 0 ? 100 : Math.round((earned / total) * 100)
+  let score = 1
+  for (const r of results) if (r.severity !== 'passed') score *= 1 - SEVERITY_PENALTY[r.severity]
+  return Math.round(score * 100)
 }
 
 export function countBySeverity(results: CheckResult[]): Record<Severity, number> {
