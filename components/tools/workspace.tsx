@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, LayoutGrid, Search, X } from 'lucide-react'
+import { ChevronDown, LayoutGrid, LogIn, Search, UserRound, X } from 'lucide-react'
+import { useAuth } from '@/components/auth/auth-provider'
 import { GROUPS, TOOLS, shortName } from '@/lib/seo/registry'
 
 /** Keeps the sticky sidebar and summary panel just below the site's sticky navbar, whatever its height. */
@@ -92,6 +93,31 @@ function ToolNav({ active, onNavigate, autoFocusSearch = false }: { active: stri
         })}
         {!visible.length && <p className="px-2.5 text-sm text-muted-foreground">No tools match “{query}”.</p>}
       </nav>
+      <AccountLink onNavigate={onNavigate} />
+    </div>
+  )
+}
+
+/** Bottom of the sidebar: who is signed in, or a way to sign in. */
+function AccountLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, configured, openSignIn } = useAuth()
+  if (!configured) return null
+  const row = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+  return (
+    <div className="border-t border-border p-3">
+      {user === undefined ? (
+        <div className="h-9 animate-pulse rounded-md bg-muted/60" aria-hidden />
+      ) : user ? (
+        <Link href="/account" onClick={onNavigate} className={row}>
+          <UserRound className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">{user.name ?? user.email ?? 'Your account'}</span>
+        </Link>
+      ) : (
+        <button type="button" onClick={() => openSignIn()} className={row}>
+          <LogIn className="size-4 shrink-0" aria-hidden />
+          Sign in
+        </button>
+      )}
     </div>
   )
 }

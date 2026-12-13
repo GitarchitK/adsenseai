@@ -21,6 +21,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fast-xml-parser": "^5.12.1",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
     "ipaddr.js": "^2.5.0",
     "lucide-react": "^0.564.0",
     "next": "16.2.0",

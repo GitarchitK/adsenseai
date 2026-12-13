@@ -67,7 +67,7 @@ const nextConfig = {
       { source: '/blog/best-traffic-sources-for-adsense', destination: '/blog/minimum-traffic-for-adsense-approval', permanent: true },
       // Pages from the retired app
       { source: '/pricing',          destination: '/blog', permanent: true },
-      { source: '/auth/:path*',      destination: '/blog', permanent: true },
+      { source: '/auth/:path*',      destination: '/account', permanent: true },
       { source: '/dashboard/:path*', destination: '/blog', permanent: true },
       { source: '/dashboard',        destination: '/blog', permanent: true },
       // Redirect www to non-www (or vice versa) — pick one canonical form
