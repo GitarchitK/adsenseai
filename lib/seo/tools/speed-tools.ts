@@ -3,6 +3,8 @@ import { mobileChecks, speedChecks, weightChecks, weightSummary } from '../check
 import { normalizeUrl } from '../url'
 import { loadPage } from './page-tools'
 import type { Runner } from './types'
+import { tryAi } from '../ai'
+import { explainSpeed } from '../ai-features'
 
 /** PSI result without the heavy parts, for sending to the browser. */
 function slim(p: PsiResult) {
@@ -17,12 +19,13 @@ export const SPEED_RUNNERS: Record<string, Runner> = {
   'page-speed': async ({ url }) => {
     const target = normalizeUrl(url).toString()
     const [mobile, desktop] = await Promise.all([runPsi(target, 'mobile'), runPsi(target, 'desktop')])
+    const ai = await tryAi(() => explainSpeed(slim(mobile)))
     return {
       url: target,
       finalUrl: mobile.url || target,
       // Field data and opportunities are near-identical on both devices; from desktop keep only the lab score.
       results: [...speedChecks(mobile), ...speedChecks(desktop).filter((r) => r.id === 'speed.lab.desktop')],
-      data: { mobile: slim(mobile), desktop: slim(desktop) },
+      data: { mobile: slim(mobile), desktop: slim(desktop), ai: { explanation: ai.value, unavailable: ai.unavailable } },
     }
   },
 

@@ -92,6 +92,8 @@ export interface ImageInfo {
   height?: string
   loading?: string
   srcset?: string
+  /** Caption or nearby text, for writing alt text. */
+  context?: string
 }
 
 export interface Resource {

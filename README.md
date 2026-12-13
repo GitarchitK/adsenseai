@@ -18,6 +18,8 @@ All blog content is statically authored in `app/blog/**/page.tsx`.
 - **UI**: `components/tools/`; **page copy**: `content/tools/`
 - **Full audit**: `lib/seo/crawler.ts` (same-site crawl, robots-aware) and `lib/seo/audit.ts` (per-page checks merged across pages, site-wide checks, report saved for 30 days); streamed by `app/api/audit/route.ts`, shown at `/report/[id]`
 - **Speed**: `lib/seo/psi.ts` (Google PageSpeed Insights; needs `GOOGLE_PSI_API_KEY`)
+- **AI**: `lib/seo/ai.ts` (OpenAI Responses API, strict JSON schema output validated with zod, 24 h cache, daily budget), prompts in `lib/seo/ai-features.ts` and `lib/seo/ai-tools.ts`. AI interprets measured results and never changes scores; every tool falls back cleanly without it.
+- **Bot check**: `lib/seo/turnstile.ts` + `components/tools/turnstile.tsx` (Cloudflare Turnstile on the audit and AI tools; off when no keys are set)
 - **Plan**: `docs/SEO_TOOLS_PLAN.md`
 
 To add a tool: write its checks in `lib/seo/checks/`, add a runner in `lib/seo/tools/` (page-based or site-based), a result panel in `components/tools/visuals/`, page copy in `content/tools/`, then set `status: 'live'` in the registry. `npm test` fails if a live tool is missing a runner or copy.

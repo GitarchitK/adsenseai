@@ -24,6 +24,8 @@ import { discoverSitemaps, sample, sampleUrl, chain, statusAs, fetchLlmsTxt, AI_
 import { mapLimit } from './net'
 import { bySeverity, countBySeverity, overallScore, prioritize, scoreByCategory, scoreResults, CATEGORY_LABEL } from './scoring'
 import type { Category, CheckResult, PageSnapshot, Severity } from './types'
+import { tryAi } from './ai'
+import { auditPlan, type AuditPlan } from './ai-features'
 
 export const MAX_PAGES = Number(process.env.AUDIT_MAX_PAGES ?? 25)
 const REPORT_TTL = 30 * 24 * 60 * 60
@@ -55,6 +57,9 @@ export interface AuditReport {
   /** Homepage speed, mobile. Null when PageSpeed Insights was unavailable. */
   speed: Omit<PsiResult, 'screenshot' | 'requests' | 'otherAudits'> | null
   speedError: string | null
+  /** AI-written summary and step-by-step plan; null when AI was unavailable. */
+  ai: (AuditPlan & { model?: string }) | null
+  aiUnavailable: string | null
   limits: { maxPages: number; reachedLimit: boolean; sitemapUrls: number }
 }
 
@@ -319,9 +324,26 @@ export async function runAudit(input: string, onProgress: (p: AuditProgress) => 
     summary: '',
     speed,
     speedError: speedRes instanceof Error ? speedRes.message : null,
+    ai: null,
+    aiUnavailable: null,
     limits: { maxPages: MAX_PAGES, reachedLimit: crawled.length >= MAX_PAGES, sitemapUrls: discovery.distinctUrls.length },
   }
   report.summary = summarize(report)
+
+  onProgress({ step: 'Writing your action plan' })
+  const ai = await tryAi(() =>
+    auditPlan({
+      site: report.site,
+      score,
+      categories: categories as Record<string, number>,
+      pagesChecked: pages.length,
+      findings: prioritize(results),
+      speed: psi ? `Mobile performance ${psi.scores.performance}; Core Web Vitals ${psi.field.overall ?? 'no real-user data'}` : null,
+    }),
+  )
+  report.ai = ai.value
+  report.aiUnavailable = ai.unavailable
+
   await cacheSet(`seo:report:${report.id}`, report, REPORT_TTL)
   return report
 }

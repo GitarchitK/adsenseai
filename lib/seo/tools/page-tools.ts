@@ -13,6 +13,8 @@ import { socialChecks, socialData, type ShareImage } from '../checks/social'
 import { DESC_FONT_PX, DESC_MAX_PX, TITLE_FONT_PX, TITLE_MAX_PX, descWidth, fitToWidth, titleWidth } from '../pixels'
 import { check } from '../checks/helpers'
 import type { PageSnapshot } from '../types'
+import { tryAi } from '../ai'
+import { suggestAltText, suggestSchema } from '../ai-features'
 import type { Runner } from './types'
 
 export async function loadPage(url: string): Promise<PageSnapshot> {
@@ -80,11 +82,27 @@ export const PAGE_RUNNERS: Record<string, Runner> = {
     const statuses = await checkUrls(urls.slice(0, MAX_IMAGES), { concurrency: 8, deadlineMs: 30_000 })
     const rows = imageRows(page, new Map(statuses.map((s) => [s.url, s])))
     const results = imageChecks(rows)
+
+    // AI: alt text for images with none or a file-name alt.
+    const needAlt = page.images.filter((img, i) => img.url && (rows[i].flags.includes('no-alt') || rows[i].flags.includes('filename-alt')))
+    const ai = needAlt.length
+      ? await tryAi(() => suggestAltText(page, needAlt.map((i) => ({ url: i.url!, context: i.context }))))
+      : { value: null, unavailable: null }
+    if (ai.value?.length) {
+      const altCheck = results.find((r) => r.id === 'images.alt' && r.severity !== 'passed')
+      if (altCheck) {
+        altCheck.snippet = ai.value
+          .slice(0, 8)
+          .map((s) => `<img src="${s.src}" alt="${s.alt.replace(/"/g, '&quot;')}">`)
+          .join('\n')
+        altCheck.fix = `${altCheck.fix} Suggested alt text (written by AI from the file names and nearby text; check each one) is below.`
+      }
+    }
     if (urls.length > MAX_IMAGES) {
       results.push(check({ id: 'images.limit', category: 'onpage', impact: 'notice', effort: 'quick', why: 'To keep scans fast, file sizes are checked for the first 40 images.' })
         .fail(`File sizes checked for ${MAX_IMAGES} of ${urls.length} images`, { fix: 'Other checks (alt text, dimensions, lazy loading) cover every image.' }))
     }
-    return { url: page.url, finalUrl: page.finalUrl, results, data: { rows } }
+    return { url: page.url, finalUrl: page.finalUrl, results, data: { rows, ai: { alts: ai.value, unavailable: ai.unavailable } } }
   },
 
   'link-analyzer': async ({ url }) => {
@@ -125,11 +143,19 @@ export const PAGE_RUNNERS: Record<string, Runner> = {
   'schema-validator': async ({ url }) => {
     const page = await loadPage(url)
     const { results, blocks, items } = schemaChecks(page)
+    // AI: generate markup when there is none, or when existing items miss required properties.
+    const needs = !blocks.length || items.some((i) => !i.nested && i.missingRequired.length)
+    const ai = needs ? await tryAi(() => suggestSchema(page)) : { value: null, unavailable: null }
+    const present = results.find((r) => r.id === 'schema.present' && r.severity !== 'passed')
+    if (present && ai.value) {
+      present.snippet = ai.value.code
+      present.fix = `Add JSON-LD describing the page. Below is ${ai.value.type} markup written by AI from this page’s content; check every value${ai.value.hasTodo ? ' and replace the TODO placeholders' : ''} before publishing.`
+    }
     return {
       url: page.url,
       finalUrl: page.finalUrl,
       results,
-      data: { blocks: blocks.map((b) => ({ index: b.index, error: b.error ?? null, code: b.pretty ?? b.raw })), items, microdata: page.microdataTypes },
+      data: { blocks: blocks.map((b) => ({ index: b.index, error: b.error ?? null, code: b.pretty ?? b.raw })), items, microdata: page.microdataTypes, ai: { suggestion: ai.value, unavailable: ai.unavailable } },
     }
   },
 

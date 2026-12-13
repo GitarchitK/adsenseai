@@ -3,13 +3,14 @@ import { runAudit } from '@/lib/seo/audit'
 import { normalizeUrl } from '@/lib/seo/url'
 import { checkLimit, clientIp } from '@/lib/seo/store'
 import { ScanError } from '@/lib/seo/types'
+import { verifyTurnstile } from '@/lib/seo/turnstile'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 // Crawling 25 pages plus Google's speed test can take a couple of minutes.
 export const maxDuration = 300
 
-const Body = z.object({ url: z.string().min(1).max(2048) })
+const Body = z.object({ url: z.string().min(1).max(2048), turnstileToken: z.string().max(4096).optional() })
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -35,10 +36,16 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: { message: 'Requests must come from this website.' } }, 403)
 
   let url: string
+  let token: string | undefined
   try {
-    url = normalizeUrl(Body.parse(await req.json()).url).toString()
+    const body = Body.parse(await req.json())
+    token = body.turnstileToken
+    url = normalizeUrl(body.url).toString()
   } catch (e) {
     return json({ error: { message: e instanceof ScanError ? e.message : 'Enter a website address to audit.' } }, 400)
+  }
+  if (!(await verifyTurnstile(token, clientIp(req.headers)))) {
+    return json({ error: { message: 'Please complete the quick check that you’re not a robot, then try again.' } }, 403)
   }
 
   const limit = await checkLimit('audit', clientIp(req.headers))

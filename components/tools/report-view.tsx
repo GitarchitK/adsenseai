@@ -11,6 +11,7 @@ import { THRESHOLDS, formatMetric } from '@/lib/seo/metrics'
 import { ScoreRing } from './score-ring'
 import { IssueList } from './issue-list'
 import { CodeSnippet } from './code-snippet'
+import { AiPanel } from './ai-panel'
 import { BAND, EFFORT_LABEL, SEVERITY } from './status'
 import { Filter, StatStrip, Status, shortUrl } from './visuals/shared'
 
@@ -242,6 +243,43 @@ export function ReportView({ report }: { report: AuditReport }) {
         </div>
         <CategoryBars categories={report.categories} />
       </section>
+
+      {(report.ai || report.aiUnavailable) && (
+        <AiPanel
+          id="plan-heading"
+          title="Your action plan"
+          unavailable={report.aiUnavailable}
+          note="Written by AI from this audit’s findings. The scores and findings themselves come from our automated checks."
+        >
+          {report.ai ? (
+            <div className="space-y-5 text-sm">
+              <p className="leading-relaxed text-foreground">{report.ai.summary}</p>
+              <ol className="space-y-4">
+                {report.ai.plan.map((step, i) => (
+                  <li key={step.title} className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium tabular-nums text-foreground">{i + 1}</span>
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{step.title}</p>
+                      <p className="mt-0.5 text-muted-foreground">{step.why}</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-foreground marker:text-muted-foreground">
+                        {step.steps.map((s) => <li key={s}>{s}</li>)}
+                      </ul>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {report.ai.quickWins.length > 0 && (
+                <div>
+                  <p className="font-medium text-foreground">Quick wins (under 15 minutes)</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground marker:text-muted-foreground">
+                    {report.ai.quickWins.map((q) => <li key={q}>{q}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </AiPanel>
+      )}
 
       {report.top.length > 0 && (
         <section aria-labelledby="top-heading">

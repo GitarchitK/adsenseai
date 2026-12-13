@@ -8,6 +8,7 @@ import type { SchemaItem } from '@/lib/seo/checks/schema'
 import type { HeaderRow } from '@/lib/seo/checks/security'
 import type { TlsInfo } from '@/lib/seo/types'
 import { CodeSnippet } from '../code-snippet'
+import { AiPanel } from '../ai-panel'
 import { Panel, StatStrip, Status, Verdict, formatBytes, shortUrl, tableClass, tableWrap, tdClass, thClass } from './shared'
 
 type Data = Record<string, unknown>
@@ -241,12 +242,41 @@ export function IndexabilityVisual({ data }: { data: Data }) {
 }
 
 // ── Schema ────────────────────────────────────────────────────
+type SchemaAi = {
+  suggestion: { type: string; reason: string; code: string; missingRequired: string[]; hasTodo: boolean } | null
+  unavailable: string | null
+}
+
+function SchemaSuggestionPanel({ ai }: { ai: SchemaAi | undefined }) {
+  if (!ai || (!ai.suggestion && !ai.unavailable)) return null
+  const s = ai.suggestion
+  return (
+    <AiPanel
+      id="schema-ai-heading"
+      title={s ? `Suggested ${s.type} markup` : 'Suggested markup'}
+      unavailable={ai.unavailable}
+      note="Written by AI from this page’s content and checked against Google’s required properties. Verify every value before publishing."
+    >
+      {s ? (
+        <div className="space-y-3 text-sm">
+          <p className="text-foreground">{s.reason}</p>
+          {s.hasTodo && <p className="text-amber-700 dark:text-amber-400">Replace the TODO placeholders with real values.</p>}
+          {s.missingRequired.length > 0 && <p className="text-muted-foreground">Still missing for a rich result: {s.missingRequired.join(', ')}.</p>}
+          <CodeSnippet code={s.code} />
+        </div>
+      ) : null}
+    </AiPanel>
+  )
+}
+
 export function SchemaVisual({ data }: { data: Data }) {
   const items = (data.items as SchemaItem[]).filter((i) => !i.nested)
   const blocks = data.blocks as { index: number; error: string | null; code: string }[]
-  if (!blocks.length) return null
+  const aiPanel = <SchemaSuggestionPanel ai={data.ai as SchemaAi | undefined} />
+  if (!blocks.length) return aiPanel
   return (
     <div className="space-y-8">
+      {aiPanel}
       {items.length > 0 && (
         <Panel id="items-heading" title="Structured data items">
           <div className={tableWrap}>

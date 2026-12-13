@@ -9,11 +9,13 @@ import { ScoreRing } from './score-ring'
 import { IssueList } from './issue-list'
 import { ResultSkeleton, ScanProgress } from './scan-progress'
 import { SEVERITY } from './status'
+import { useTurnstile } from './turnstile'
 import { MetaTagsVisual } from './visuals/meta-tags'
 import { BrokenLinksVisual, HeadingsVisual, ImagesVisual, LinksVisual, ReadabilityVisual } from './visuals/content'
 import { IndexabilityVisual, RedirectsVisual, RobotsVisual, SchemaVisual, SecurityVisual, SitemapVisual } from './visuals/technical'
 import { SocialVisual } from './visuals/social'
 import { AiVisibilityVisual, MobileVisual, PageSpeedVisual, WeightVisual } from './visuals/performance'
+import { AdsenseVisual, CompareVisual, ContentBriefVisual, ContentQualityVisual, KeywordVisual, MetaGeneratorVisual } from './visuals/ai-tools'
 
 /** Tool-specific panels shown between the summary and the issue list. */
 const VISUALS: Record<string, ComponentType<{ data: Record<string, unknown> }>> = {
@@ -34,6 +36,12 @@ const VISUALS: Record<string, ComponentType<{ data: Record<string, unknown> }>> 
   'mobile-friendly': MobileVisual,
   'page-weight': WeightVisual,
   'ai-visibility': AiVisibilityVisual,
+  'content-quality': ContentQualityVisual,
+  'keyword-analyzer': KeywordVisual,
+  'ai-meta-generator': MetaGeneratorVisual,
+  'content-brief': ContentBriefVisual,
+  'competitor-compare': CompareVisual,
+  'adsense-readiness': AdsenseVisual,
 }
 
 const RECENT_KEY = 'seo-tools:recent'
@@ -60,7 +68,9 @@ function formatTime(iso: string) {
   }
 }
 
-export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fields' | 'steps' | 'inputLabel' | 'submitLabel'> }) {
+export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fields' | 'steps' | 'inputLabel' | 'submitLabel' | 'ai' | 'inputKind' | 'resultKind' | 'placeholder'> }) {
+  const isText = tool.inputKind === 'text'
+  const isGenerator = tool.resultKind === 'generator'
   const [url, setUrl] = useState('')
   const [fields, setFields] = useState<Record<string, string>>(() =>
     Object.fromEntries((tool.fields ?? []).map((f) => [f.name, f.options?.[0]?.value ?? ''])),
@@ -68,6 +78,7 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [recent, setRecent] = useState<string[]>([])
   const resultRef = useRef<HTMLDivElement>(null)
+  const bot = useTurnstile(tool.ai)
   const autoRan = useRef(false)
 
   const run = useCallback(
@@ -81,9 +92,10 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
         const res = await fetch(`/api/tools/${tool.slug}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: target, fields, fresh }),
+          body: JSON.stringify({ url: target, fields, fresh, turnstileToken: bot.token ?? undefined }),
         })
         const json = await res.json().catch(() => null)
+        bot.reset()
         if (!res.ok || !json) {
           setState({ kind: 'error', message: json?.error?.message ?? 'Something went wrong. Please try again.' })
           return
@@ -104,20 +116,24 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
         setState({ kind: 'error', message: 'We couldn’t reach our server. Check your connection and try again.' })
       }
     },
-    [fields, recent, tool.slug],
+    [fields, recent, tool.slug, bot],
   )
 
-  // Restore recent scans, and run automatically when the page is opened with ?url=.
   useEffect(() => {
     try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]')) } catch {}
     const fromQuery = new URLSearchParams(window.location.search).get('url')
-    if (fromQuery && !autoRan.current) {
+    if (fromQuery) setUrl(fromQuery)
+  }, [])
+
+  // Run automatically when opened with ?url=, once the bot check (if any) has a token.
+  useEffect(() => {
+    const fromQuery = new URLSearchParams(window.location.search).get('url')
+    if (fromQuery && bot.ready && !autoRan.current) {
       autoRan.current = true
-      setUrl(fromQuery)
       run(fromQuery)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [bot.ready])
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -129,7 +145,7 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
   // With extra fields the button goes last, so people fill everything in before submitting.
   const hasFields = (tool.fields ?? []).length > 0
   const submit = (
-    <Button type="submit" size="lg" disabled={loading} className="h-11 w-full sm:w-auto">
+    <Button type="submit" size="lg" disabled={loading || !bot.ready} className="h-11 w-full sm:w-auto">
       {loading ? 'Analyzing…' : tool.submitLabel ?? 'Analyze page'}
     </Button>
   )
@@ -145,12 +161,12 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
             id="tool-url"
             name="url"
             type="text"
-            inputMode="url"
-            autoComplete="url"
-            autoCapitalize="none"
-            spellCheck={false}
+            inputMode={isText ? 'text' : 'url'}
+            autoComplete={isText ? 'off' : 'url'}
+            autoCapitalize={isText ? 'sentences' : 'none'}
+            spellCheck={isText}
             list={recent.length ? 'tool-url-recent' : undefined}
-            placeholder="example.com/page"
+            placeholder={tool.placeholder ?? 'example.com/page'}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={loading}
@@ -199,6 +215,7 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
         )}
         {hasFields && <div className="mt-4 flex sm:justify-end">{submit}</div>}
 
+        {bot.element}
         {state.kind === 'error' && (
           <p id="tool-error" role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-400">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -216,6 +233,17 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
 
       {state.kind === 'done' && (
         <div ref={resultRef} tabIndex={-1} className="mt-8 space-y-8 focus:outline-none" aria-labelledby="result-heading">
+          {isGenerator ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="result-heading" className="text-lg font-semibold text-foreground">{isText ? `Brief for “${state.result.url}”` : 'Results'}</h2>
+                {!isText && <p className="mt-0.5 truncate text-sm text-muted-foreground">{state.result.finalUrl}</p>}
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => run(state.result.url, true)}>
+                <RotateCw aria-hidden /> Write new versions
+              </Button>
+            </div>
+          ) : (
           <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
               <ScoreRing score={state.result.score} />
@@ -245,13 +273,16 @@ export function ToolRunner({ tool }: { tool: Pick<ToolDef, 'slug' | 'name' | 'fi
               </Button>
             </div>
           </section>
+          )}
 
           {Visual && state.result.data && <Visual data={state.result.data} />}
 
-          <section aria-labelledby="findings-heading">
-            <h2 id="findings-heading" className="mb-3 text-base font-semibold text-foreground">What to fix</h2>
-            <IssueList results={state.result.results} />
-          </section>
+          {state.result.results.length > 0 && (
+            <section aria-labelledby="findings-heading">
+              <h2 id="findings-heading" className="mb-3 text-base font-semibold text-foreground">{isGenerator ? 'Your current title and description' : 'What to fix'}</h2>
+              <IssueList results={state.result.results} />
+            </section>
+          )}
         </div>
       )}
     </div>

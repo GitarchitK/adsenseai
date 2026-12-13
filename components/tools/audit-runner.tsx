@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useTurnstile } from './turnstile'
 
-const STEPS = ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report']
+const STEPS = ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report', 'Writing your action plan']
 
 interface Progress {
   step: string
@@ -22,6 +23,7 @@ export function AuditRunner() {
   const [url, setUrl] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
   const started = useRef(false)
+  const bot = useTurnstile(true)
 
   async function run(target: string) {
     if (!target.trim()) {
@@ -30,7 +32,8 @@ export function AuditRunner() {
     }
     setState({ kind: 'running', progress: { step: STEPS[0] } })
     try {
-      const res = await fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: target }) })
+      const res = await fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: target, turnstileToken: bot.token ?? undefined }) })
+      bot.reset()
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => null)
         setState({ kind: 'error', message: j?.error?.message ?? 'The audit couldn’t start. Please try again.' })
@@ -63,15 +66,16 @@ export function AuditRunner() {
     }
   }
 
+  // Start automatically when opened with ?url= (e.g. "Run again"), once the bot check has a token.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('url')
-    if (q && !started.current) {
+    if (q) setUrl(q)
+    if (q && bot.ready && !started.current) {
       started.current = true
-      setUrl(q)
       run(q)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [bot.ready])
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -101,11 +105,12 @@ export function AuditRunner() {
             aria-describedby={state.kind === 'error' ? 'audit-error' : 'audit-hint'}
             className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-60 sm:flex-1 sm:text-sm"
           />
-          <Button type="submit" size="lg" disabled={busy} className="h-11 w-full sm:w-auto">{busy ? 'Auditing…' : 'Start audit'}</Button>
+          <Button type="submit" size="lg" disabled={busy || !bot.ready} className="h-11 w-full sm:w-auto">{busy ? 'Auditing…' : 'Start audit'}</Button>
         </div>
         <p id="audit-hint" className="mt-2 text-xs text-muted-foreground">
           We check up to 25 pages, starting from your homepage. It usually takes 1–2 minutes.
         </p>
+        {bot.element}
         {state.kind === 'error' && (
           <p id="audit-error" role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-400">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

@@ -23,7 +23,7 @@ export interface ToolDef {
   /** One-line benefit for cards and the page subtitle. */
   tagline: string
   group: ToolGroup
-  /** Uses OpenAI. Tools whose AI layer arrives in Phase 3 (audit, speed, AI visibility, image SEO, schema) are false until then. */
+  /** Uses OpenAI (an optional AI section or the whole result). Gets Turnstile and the AI rate limit. */
   ai: boolean
   /** Uses Google PageSpeed Insights. */
   psi: boolean
@@ -36,6 +36,12 @@ export interface ToolDef {
   inputLabel?: string
   /** Submit button text. Defaults to "Analyze page". */
   submitLabel?: string
+  /** What the main input takes. Defaults to "url". */
+  inputKind?: 'url' | 'text'
+  /** "generator" tools produce content, not a scored report, so the score card is hidden. */
+  resultKind?: 'report' | 'generator'
+  /** Placeholder for the main input. */
+  placeholder?: string
   /** Named steps shown while scanning. */
   steps: string[]
   /** Related tool slugs for "Next steps". */
@@ -57,16 +63,17 @@ const PAGE_STEPS = ['Fetching the page', 'Reading the HTML', 'Running checks']
 export const TOOLS: ToolDef[] = [
   // ── Site audits ─────────────────────────────────────────────
   {
-    slug: 'seo-audit', name: 'Full Website SEO Audit', group: 'audit', ai: false, psi: true, status: 'live', phase: 2,
+    slug: 'seo-audit', name: 'Full Website SEO Audit', group: 'audit', ai: true, psi: true, status: 'live', phase: 2,
     tagline: 'Scan up to 25 pages and get a score, category breakdown and a prioritised fix list you can share.',
     inputLabel: 'Your website', submitLabel: 'Start audit',
-    steps: ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report'],
+    steps: ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report', 'Writing your action plan'],
     related: ['adsense-readiness', 'page-speed', 'meta-tags'], guide: 'adsense-approval-requirements',
   },
   {
-    slug: 'adsense-readiness', name: 'AdSense Readiness Checker', group: 'audit', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'adsense-readiness', name: 'AdSense Readiness Checker', group: 'audit', ai: true, psi: false, status: 'live', phase: 3,
+    inputLabel: 'Your website', submitLabel: 'Check readiness',
     tagline: 'Check required pages, content depth, ads.txt and policy risks before you apply.',
-    steps: ['Finding pages', 'Checking required pages', 'Reviewing content', 'Writing your report'],
+    steps: ['Finding pages', 'Checking required pages', 'Checking policies and ads.txt', 'AI review'],
     related: ['seo-audit', 'content-quality', 'robots-txt'], guide: 'adsense-approval-requirements',
   },
 
@@ -82,12 +89,15 @@ export const TOOLS: ToolDef[] = [
     steps: PAGE_STEPS, related: ['meta-tags', 'readability', 'content-quality'],
   },
   {
-    slug: 'content-quality', name: 'Content Quality & E-E-A-T Analyzer', group: 'onpage', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'content-quality', name: 'Content Quality & E-E-A-T Analyzer', group: 'onpage', ai: true, psi: false, status: 'live', phase: 3,
+    fields: [{ name: 'keyword', label: 'Target keyword (optional)', placeholder: 'e.g. adsense approval' }],
+    submitLabel: 'Review content',
     tagline: 'Find thin content and get specific ways to make a page more helpful and trustworthy.',
     steps: [...PAGE_STEPS, 'AI review'], related: ['readability', 'keyword-analyzer', 'adsense-readiness'], guide: 'thin-content-guide',
   },
   {
-    slug: 'keyword-analyzer', name: 'Keyword & Topic Analyzer', group: 'onpage', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'keyword-analyzer', name: 'Keyword & Topic Analyzer', group: 'onpage', ai: true, psi: false, status: 'live', phase: 3,
+    submitLabel: 'Analyze topics',
     tagline: 'Keyword density, placement, and the subtopics your page is missing.',
     fields: [{ name: 'keyword', label: 'Target keyword (optional)', placeholder: 'e.g. adsense approval' }],
     steps: [...PAGE_STEPS, 'AI review'], related: ['content-brief', 'content-quality', 'meta-tags'],
@@ -98,7 +108,7 @@ export const TOOLS: ToolDef[] = [
     steps: PAGE_STEPS, related: ['content-quality', 'heading-structure', 'keyword-analyzer'],
   },
   {
-    slug: 'image-seo', name: 'Image SEO Checker', group: 'onpage', ai: false, psi: false, status: 'live', phase: 1,
+    slug: 'image-seo', name: 'Image SEO Checker', group: 'onpage', ai: true, psi: false, status: 'live', phase: 1,
     tagline: 'Missing alt text, oversized files, layout shift and lazy-loading problems.',
     steps: [...PAGE_STEPS, 'Checking image files'], related: ['page-weight', 'page-speed', 'meta-tags'],
   },
@@ -149,7 +159,7 @@ export const TOOLS: ToolDef[] = [
     steps: [...PAGE_STEPS, 'Checking robots.txt'], related: ['robots-txt', 'redirect-checker', 'sitemap-validator'],
   },
   {
-    slug: 'schema-validator', name: 'Schema Markup Validator & Generator', group: 'technical', ai: false, psi: false, status: 'live', phase: 1,
+    slug: 'schema-validator', name: 'Schema Markup Validator & Generator', group: 'technical', ai: true, psi: false, status: 'live', phase: 1,
     tagline: 'Validate your structured data, check rich result eligibility, and generate what’s missing.',
     steps: PAGE_STEPS, related: ['meta-tags', 'social-preview', 'ai-visibility'],
   },
@@ -168,7 +178,7 @@ export const TOOLS: ToolDef[] = [
 
   // ── Speed and mobile ────────────────────────────────────────
   {
-    slug: 'page-speed', name: 'Page Speed & Core Web Vitals', group: 'performance', ai: false, psi: true, status: 'live', phase: 2,
+    slug: 'page-speed', name: 'Page Speed & Core Web Vitals', group: 'performance', ai: true, psi: true, status: 'live', phase: 2,
     submitLabel: 'Test speed',
     tagline: 'Real-user LCP, INP and CLS plus lab scores, explained in plain English.',
     steps: ['Testing on mobile', 'Testing on desktop', 'Explaining results'], related: ['mobile-friendly', 'page-weight', 'image-seo'],
@@ -195,19 +205,23 @@ export const TOOLS: ToolDef[] = [
     steps: [...PAGE_STEPS, 'Checking the share image'], related: ['meta-tags', 'schema-validator', 'ai-meta-generator'],
   },
   {
-    slug: 'ai-meta-generator', name: 'AI Title & Meta Description Generator', group: 'serp', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'ai-meta-generator', name: 'AI Title & Meta Description Generator', group: 'serp', ai: true, psi: false, status: 'live', phase: 3,
+    submitLabel: 'Write suggestions', resultKind: 'generator',
     tagline: 'Get titles and descriptions written from your page’s content that fit Google’s limits.',
     fields: [{ name: 'keyword', label: 'Target keyword (optional)', placeholder: 'e.g. best running shoes' }],
     steps: [...PAGE_STEPS.slice(0, 2), 'Writing suggestions'], related: ['meta-tags', 'social-preview', 'keyword-analyzer'],
   },
   {
-    slug: 'content-brief', name: 'AI Content Brief Generator', group: 'serp', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'content-brief', name: 'AI Content Brief Generator', group: 'serp', ai: true, psi: false, status: 'live', phase: 3,
+    inputKind: 'text', resultKind: 'generator', placeholder: 'e.g. how to start a food blog', submitLabel: 'Create brief',
+    fields: [{ name: 'audience', label: 'Audience (optional)', placeholder: 'e.g. beginners in India' }],
     inputLabel: 'Keyword or topic',
     tagline: 'Search intent, outline, questions to answer and topics to cover for any keyword.',
     steps: ['Understanding the topic', 'Building the outline'], related: ['keyword-analyzer', 'content-quality', 'competitor-compare'],
   },
   {
-    slug: 'competitor-compare', name: 'Competitor Page Comparison', group: 'serp', ai: true, psi: false, status: 'planned', phase: 3,
+    slug: 'competitor-compare', name: 'Competitor Page Comparison', group: 'serp', ai: true, psi: false, status: 'live', phase: 3,
+    submitLabel: 'Compare pages',
     tagline: 'Compare your page with a competitor’s and see exactly what they do better.',
     fields: [{ name: 'competitor', label: 'Competitor page URL', placeholder: 'competitor.com/their-page', required: true }],
     steps: ['Fetching both pages', 'Comparing', 'AI review'], related: ['content-brief', 'content-quality', 'keyword-analyzer'],

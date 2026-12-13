@@ -7,9 +7,14 @@ import { THRESHOLDS, formatMetric } from '@/lib/seo/metrics'
 import type { WeightSummary } from '@/lib/seo/checks/performance'
 import type { BotAccess } from '@/lib/seo/checks/ai-visibility'
 import { Filter, Panel, StatStrip, Status, formatBytes, shortUrl, tableClass, tableWrap, tdClass, thClass } from './shared'
+import { AiPanel } from '../ai-panel'
 
 type Data = Record<string, unknown>
 type SlimPsi = Omit<PsiResult, 'screenshot' | 'requests' | 'otherAudits'>
+type SpeedAi = {
+  explanation: { verdict: string; priorities: { title: string; detail: string }[]; adsNote: string | null } | null
+  unavailable: string | null
+}
 
 const RATING_TONE = { good: 'ok', 'needs-improvement': 'warn', poor: 'bad' } as const
 const RATING_TEXT = { good: 'Good', 'needs-improvement': 'Needs improvement', poor: 'Poor' } as const
@@ -43,8 +48,26 @@ export function PageSpeedVisual({ data }: { data: Data }) {
   const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile')
   const psi = data[device] as SlimPsi
   const s = psi.scores
+  const ai = data.ai as SpeedAi | undefined
   return (
     <div className="space-y-8">
+      {ai && (ai.explanation || ai.unavailable) && (
+        <AiPanel id="speed-ai-heading" title="What this means" unavailable={ai.unavailable}>
+          {ai.explanation ? (
+            <div className="space-y-3 text-sm">
+              <p className="leading-relaxed text-foreground">{ai.explanation.verdict}</p>
+              <ol className="list-decimal space-y-2 pl-5 marker:text-muted-foreground">
+                {ai.explanation.priorities.map((p) => (
+                  <li key={p.title}>
+                    <span className="font-medium text-foreground">{p.title}.</span> <span className="text-muted-foreground">{p.detail}</span>
+                  </li>
+                ))}
+              </ol>
+              {ai.explanation.adsNote && <p className="text-muted-foreground">{ai.explanation.adsNote}</p>}
+            </div>
+          ) : null}
+        </AiPanel>
+      )}
       <div className="flex justify-end">
         <Filter label="Device" value={device} onChange={setDevice} options={[{ value: 'mobile', label: 'Mobile' }, { value: 'desktop', label: 'Desktop' }]} />
       </div>

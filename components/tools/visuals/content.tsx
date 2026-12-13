@@ -7,6 +7,47 @@ import type { ImageRow } from '@/lib/seo/checks/images'
 import type { LinkRow } from '@/lib/seo/checks/links'
 import type { UrlStatus } from '@/lib/seo/net'
 import { Filter, Panel, StatStrip, Status, formatBytes, shortUrl, tableClass, tableWrap, tdClass, thClass, useShowMore } from './shared'
+import { AiPanel } from '../ai-panel'
+import { CodeSnippet } from '../code-snippet'
+
+type AltAi = { alts: { src: string; alt: string; decorative: boolean }[] | null; unavailable: string | null }
+
+function AltSuggestions({ ai }: { ai: AltAi | undefined }) {
+  if (!ai || (!ai.alts?.length && !ai.unavailable)) return null
+  const code = (ai.alts ?? []).map((a) => `<img src="${a.src}" alt="${a.decorative ? '' : a.alt.replace(/"/g, '&quot;')}">`).join('\n')
+  return (
+    <AiPanel
+      id="alt-ai-heading"
+      title="Suggested alt text"
+      unavailable={ai.unavailable}
+      note="Written by AI from file names and nearby text, without seeing the images. Check that each one matches the picture."
+    >
+      {ai.alts?.length ? (
+        <>
+          <ul className="divide-y divide-border">
+            {ai.alts.map((a) => (
+              <li key={a.src} className="flex gap-3 py-2.5 first:pt-0">
+                <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={a.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" />
+                </div>
+                <div className="min-w-0 text-sm">
+                  <p className="truncate text-xs text-muted-foreground">{shortUrl(a.src)}</p>
+                  <p className="text-foreground">
+                    {a.decorative ? <span className="italic text-muted-foreground">Decorative: use an empty alt</span> : `“${a.alt}”`}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3">
+            <CodeSnippet code={code} />
+          </div>
+        </>
+      ) : null}
+    </AiPanel>
+  )
+}
 
 type Data = Record<string, unknown>
 
@@ -102,6 +143,8 @@ export function ImagesVisual({ data }: { data: Data }) {
   const { visible, button } = useShowMore(shown)
   if (!rows.length) return null
   return (
+    <div className="space-y-8">
+    <AltSuggestions ai={data.ai as AltAi | undefined} />
     <Panel
       id="images-heading"
       title={`Images (${rows.length})`}
@@ -137,6 +180,7 @@ export function ImagesVisual({ data }: { data: Data }) {
       )}
       {button}
     </Panel>
+    </div>
   )
 }
 

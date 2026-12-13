@@ -76,6 +76,7 @@ export function parsePage(res: FetchResult): PageSnapshot {
         height: $(el).attr('height'),
         loading: $(el).attr('loading'),
         srcset: $(el).attr('srcset') || $(el).attr('data-srcset'),
+        context: imageContext($, el),
       }
     })
     .get()
@@ -186,4 +187,16 @@ export function parsePage(res: FetchResult): PageSnapshot {
 
 export function countWords(text: string): number {
   return text ? text.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0
+}
+
+/** Caption, or the nearest paragraph/heading text, to describe an image's purpose. */
+function imageContext($: cheerio.CheerioAPI, el: Parameters<cheerio.CheerioAPI>[0]): string | undefined {
+  const img = $(el as never)
+  const caption = clean(img.closest('figure').find('figcaption').first().text())
+  if (caption) return caption.slice(0, 200)
+  const near = img.closest('p, li, td, a, div').first()
+  const own = clean(near.text())
+  if (own && own.length > 15) return own.slice(0, 200)
+  const prev = clean(img.parent().prevAll('p, h2, h3, h4').first().text())
+  return prev ? prev.slice(0, 200) : undefined
 }

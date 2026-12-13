@@ -5,6 +5,8 @@ import { hasRunner, runTool } from '@/lib/seo/tools'
 import { normalizeUrl } from '@/lib/seo/url'
 import { cacheGet, cacheSet, checkLimit, clientIp, hashKey } from '@/lib/seo/store'
 import { ScanError, type ToolResult } from '@/lib/seo/types'
+import { verifyTurnstile } from '@/lib/seo/turnstile'
+import { hasAi } from '@/lib/seo/ai'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,6 +20,8 @@ const Body = z.object({
   fields: z.record(z.string(), z.string().max(500)).default({}),
   /** Skip the cache (the "Scan again" button). */
   fresh: z.boolean().default(false),
+  /** Cloudflare Turnstile token; required for AI tools when Turnstile is configured. */
+  turnstileToken: z.string().max(4096).optional(),
 })
 
 function error(message: string, status: number, code = 'error') {
@@ -50,11 +54,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   }
 
   let url: string
-  try {
-    url = normalizeUrl(body.url).toString()
-  } catch (e) {
-    if (e instanceof ScanError) return error(e.message, e.status, e.code)
-    throw e
+  if (tool.inputKind === 'text') {
+    // Keyword tools: plain text, no fetching, so no URL rules apply.
+    url = body.url.replace(/\s+/g, ' ').trim()
+    if (url.length < 2 || url.length > 120) return error('Enter a keyword or topic between 2 and 120 characters.', 400, 'invalid_request')
+  } else {
+    try {
+      url = normalizeUrl(body.url).toString()
+    } catch (e) {
+      if (e instanceof ScanError) return error(e.message, e.status, e.code)
+      throw e
+    }
   }
   for (const f of tool.fields ?? []) {
     if (f.required && !body.fields[f.name]?.trim()) return error(`${f.label} is required.`, 400, 'invalid_request')
@@ -66,7 +76,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (cached) return NextResponse.json({ ...cached, cached: true })
   }
 
-  const limit = await checkLimit(tool.ai ? 'ai' : 'scan', clientIp(req.headers))
+  if (tool.ai && !(await verifyTurnstile(body.turnstileToken, clientIp(req.headers)))) {
+    return error('Please complete the quick check that you’re not a robot, then try again.', 403, 'bot_check')
+  }
+
+  // The stricter AI limit only applies when AI will actually run.
+  const limit = await checkLimit(tool.ai && hasAi() ? 'ai' : 'scan', clientIp(req.headers))
   if (!limit.ok) {
     const hours = Math.max(1, Math.ceil((limit.reset - Date.now()) / 3_600_000))
     return error(`You’ve reached today’s scan limit. Try again in about ${hours} hour${hours === 1 ? '' : 's'}.`, 429, 'rate_limited')
