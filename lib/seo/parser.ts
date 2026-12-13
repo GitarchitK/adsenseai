@@ -124,11 +124,15 @@ export function parsePage(res: FetchResult): PageSnapshot {
   if (!mainEl) main.find('header, nav, footer, aside, form, [role="navigation"], [role="banner"], [role="contentinfo"]').remove()
   const mainText = clean(main.text())
   const paragraphs = main.find('p').map((_, el) => clean($(el).text())).get().filter((t) => t.length > 0)
+  // Innermost text blocks: a link list or menu becomes many short items, not one endless "sentence".
+  const BLOCK_SEL = 'p, li, h1, h2, h3, h4, h5, h6, td, th, dd, dt, blockquote, figcaption'
+  const blocks = main.find(BLOCK_SEL).filter((_, el) => $(el).find(BLOCK_SEL).length === 0).map((_, el) => clean($(el).text())).get().filter((t) => t.length > 0)
 
   const counts = {
     lists: main.find('ul, ol').length,
     tables: main.find('table').length,
     scripts: $('script').length,
+    articles: articles.length,
     questionHeadings: headings.filter((h) => h.level > 1 && /\?$|^(how|what|why|when|where|which|who|can|does|do|is|are|should)\b/i.test(h.text)).length,
   }
 
@@ -163,6 +167,7 @@ export function parsePage(res: FetchResult): PageSnapshot {
     viewport: firstContent(meta('viewport')),
     canonical: canonicals.length ? resolveUrl(canonicals.first().attr('href') ?? '', base) : null,
     canonicalCount: canonicals.length,
+    canonicals: [...new Set(canonicals.map((_, el) => resolveUrl($(el).attr('href') ?? '', base) ?? '').get().filter(Boolean))],
     hreflang,
     openGraph,
     twitter,
@@ -179,6 +184,7 @@ export function parsePage(res: FetchResult): PageSnapshot {
     mainText,
     mainWordCount: countWords(mainText),
     paragraphs,
+    blocks,
     counts,
     byline,
     tls: res.tls,

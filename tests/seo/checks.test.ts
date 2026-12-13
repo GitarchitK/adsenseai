@@ -156,7 +156,7 @@ describe('sitemap', () => {
   it('flags foreign hosts, http URLs, duplicates and bad dates', () => {
     const m = parseSitemap(fetched(XML))
     const r = sev(sitemapChecks({ site: 'https://example.com/', maps: [m], foundVia: 'guess', robotsListed: false, pageUrls: m.entries, sampled: [] }))
-    expect(r['sitemap.hosts']).toBe('critical')
+    expect(r['sitemap.hosts']).toBe('warning')
     expect(r['sitemap.canonical-urls']).toBe('warning')
     expect(r['sitemap.duplicates']).toBe('notice')
     expect(r['sitemap.lastmod']).toBe('notice')
@@ -271,5 +271,66 @@ describe('tool page copy', () => {
       const html = renderToStaticMarkup(c.body)
       for (const [, href] of html.matchAll(/href="(\/[^"]*)"/g)) expect(valid.has(href), `${slug} links to ${href}`).toBe(true)
     }
+  })
+})
+
+describe('regressions from the real-site pass', () => {
+  it('does not read .json rules as blocked JavaScript', async () => {
+    const { robotsChecks } = await import('@/lib/seo/checks/robots')
+    const file = (t: string) => ({ url: 'https://x.com/robots.txt', status: 200, mode: 'parsed' as const, text: t, bytes: t.length, parsed: parseRobots(t) })
+    const ok = sev(robotsChecks(file('User-agent: *\nDisallow: /*/*/data.json$'), 'https://x.com/', 'Googlebot'))
+    expect(ok['robots.resources']).toBe('passed')
+    const bad = sev(robotsChecks(file('User-agent: *\nDisallow: /*.js$\nDisallow: /wp-includes/'), 'https://x.com/', 'Googlebot'))
+    expect(bad['robots.resources']).toBe('warning')
+  })
+
+  it('treats agreeing duplicate canonical tags as a notice, conflicting ones as a warning', async () => {
+    const { metaChecks } = await import('@/lib/seo/checks/meta')
+    const same = sev(metaChecks(page('<head><link rel="canonical" href="https://example.com/post"><link rel="canonical" href="https://example.com/post"></head>')))
+    expect(same['meta.canonical']).toBe('notice')
+    const conflict = sev(metaChecks(page('<head><link rel="canonical" href="https://example.com/a"><link rel="canonical" href="https://example.com/b"></head>')))
+    expect(conflict['meta.canonical']).toBe('warning')
+  })
+
+  it('recognises listing pages in the content analyzer', async () => {
+    const { contentChecks } = await import('@/lib/seo/checks/content')
+    const r = contentChecks(page('<body><main><article><h2>A</h2></article><article><h2>B</h2></article><article><h2>C</h2></article></main></body>'))
+    expect(r.map((x) => x.id)).toEqual(['content.listing'])
+  })
+})
+
+describe('regressions from the second real-site pass', () => {
+  it('splits sentences per block so link lists are not one giant sentence', () => {
+    const list = '<body><main><ul>' + Array.from({ length: 40 }, (_, i) => `<li><a href="/x${i}">Apply for a passport renewal online service ${i}</a></li>`).join('') + '</ul></main></body>'
+    const s = readabilityStats(page(list).mainText, page(list).paragraphs, page(list).blocks)
+    expect(s.sentences).toBe(40)
+    expect(s.readingEase).toBeGreaterThan(20)
+  })
+
+  it('skips the English-only reading-ease score for other languages', () => {
+    const fr = page(`<html lang="fr"><body><main><p>${'Le gouvernement a annoncé de nouvelles mesures économiques importantes pour les entreprises. '.repeat(20)}</p></main></body></html>`)
+    const ids = readabilityChecks(fr).results.map((r) => r.id)
+    expect(ids).toContain('readability.language')
+    expect(ids).not.toContain('readability.ease')
+  })
+
+  it('never pairs www with a public suffix', () => {
+    expect(wwwAlternate('www.gov.uk')).toBeNull()
+    expect(wwwAlternate('www.example.co.uk')).toBe('example.co.uk')
+  })
+
+  it('reports sitemap download failures separately from broken files', () => {
+    const fail = { url: 'https://example.com/s1.xml', status: 0, kind: 'unknown' as const, entries: [], namespaceOk: false, bytes: 0, compressed: false, error: 'timed out' }
+    const good = parseSitemap(fetched('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/a</loc></url></urlset>'))
+    const r = sev(sitemapChecks({ site: 'https://example.com/', maps: [good, fail], foundVia: 'robots', robotsListed: true, pageUrls: good.entries, sampled: [] }))
+    expect(r['sitemap.unreachable']).toBe('notice')
+    expect(r['sitemap.valid']).toBe('passed')
+  })
+
+  it('refuses to analyse a blocked or rate-limited response', async () => {
+    const { assertNotBlocked } = await import('@/lib/seo/fetcher')
+    expect(() => assertNotBlocked(fetched('', { status: 429 }))).toThrow(/limiting automated requests/)
+    expect(() => assertNotBlocked(fetched('', { status: 403 }))).toThrow(/refused our scanner/)
+    expect(() => assertNotBlocked(fetched('', { status: 404 }))).not.toThrow()
   })
 })

@@ -27,11 +27,12 @@ export async function checkUrl(url: string, timeoutMs = 6000): Promise<UrlStatus
   const start = Date.now()
   const base = { url, finalUrl: url, redirected: false, contentType: '', size: null as number | null }
   try {
-    let res = await safeFetch(url, { method: 'HEAD', timeoutMs, accept: '*/*' })
+    // Default (browser-style) Accept header: some servers, GitHub among them, answer "*/*" with 400.
+    let res = await safeFetch(url, { method: 'HEAD', timeoutMs })
     // Some servers (support.google.com among them) answer HEAD with 404/405 but GET with 200,
     // so confirm every HEAD error with a real GET before calling a link broken.
     if (res.status >= 400) {
-      res = await safeFetch(url, { method: 'GET', timeoutMs, maxBytes: 64 * 1024, accept: '*/*' })
+      res = await safeFetch(url, { method: 'GET', timeoutMs, maxBytes: 64 * 1024 })
     }
     const len = Number(res.headers['content-length'])
     const out: UrlStatus = {

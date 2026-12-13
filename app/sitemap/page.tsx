@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import { POSTS, type PostCategory } from '@/lib/posts'
+import { liveTools } from '@/lib/seo/registry'
 
 export const metadata = pageMetadata({
   title: 'Sitemap',
@@ -32,6 +33,13 @@ const sections = [
       { href: '/privacy',    label: 'Privacy Policy',   desc: 'How we collect and use your data' },
       { href: '/terms',      label: 'Terms of Service', desc: 'Terms and conditions of use' },
       { href: '/disclaimer', label: 'Disclaimer',       desc: 'Editorial and affiliation disclaimer' },
+    ],
+  },
+  {
+    title: 'SEO Tools',
+    links: [
+      { href: '/tools', label: 'All SEO tools', desc: 'Every free tool, grouped by category' },
+      ...liveTools().map((t) => ({ href: `/tools/${t.slug}`, label: t.name, desc: t.tagline })),
     ],
   },
   ...CATEGORY_ORDER.map((category) => ({

@@ -120,6 +120,8 @@ export interface PageSnapshot {
   viewport: string | null
   canonical: string | null
   canonicalCount: number
+  /** Every canonical URL found (to tell harmless duplicates from conflicts). */
+  canonicals: string[]
   hreflang: { lang: string; href: string }[]
   openGraph: Record<string, string>
   twitter: Record<string, string>
@@ -143,8 +145,10 @@ export interface PageSnapshot {
   mainWordCount: number
   /** Paragraph texts inside the main content area. */
   paragraphs: string[]
+  /** Text blocks (paragraphs, list items, headings, cells) of the main content, for sentence splitting. */
+  blocks: string[]
   /** Structure counts inside the main content, plus page-wide script count. */
-  counts: { lists: number; tables: number; scripts: number; questionHeadings: number }
+  counts: { lists: number; tables: number; scripts: number; questionHeadings: number; articles: number }
   /** Authorship and dates from meta tags, JSON-LD or <time>. */
   byline: { author: string | null; published: string | null; modified: string | null }
   tls?: TlsInfo

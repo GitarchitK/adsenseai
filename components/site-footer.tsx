@@ -8,6 +8,13 @@ const footerLinks = {
     { href: '/blog/thin-content-guide', label: 'Thin content guide' },
     { href: '/blog', label: 'All guides' },
   ],
+  'Free SEO tools': [
+    { href: '/tools/seo-audit', label: 'Full SEO audit' },
+    { href: '/tools/adsense-readiness', label: 'AdSense readiness' },
+    { href: '/tools/content-quality', label: 'Content quality' },
+    { href: '/tools/page-speed', label: 'Page speed' },
+    { href: '/tools', label: 'All tools' },
+  ],
   Monetization: [
     { href: '/blog/adsense-high-cpc-niches-2026', label: 'High CPC niches 2026' },
     { href: '/blog/how-to-increase-adsense-cpc-rpm', label: 'Increase CPC and RPM' },
@@ -34,8 +41,8 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-muted/40">
       <div className="container mx-auto px-6 py-12">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
-          <div className="col-span-2 md:col-span-1">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-6">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <Link href="/" className="flex items-center gap-2.5">
               <img src="/icon.svg" alt="" className="h-7 w-7 rounded-md" width="28" height="28" loading="lazy" />
               <span className="text-[15px] font-semibold tracking-tight text-foreground">AdSense Checker AI</span>

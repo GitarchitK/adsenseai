@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { trackEvent } from '@/lib/analytics'
 
 /** A code block with a copy button. */
 export function CodeSnippet({ code, label = 'Copy code' }: { code: string; label?: string }) {
@@ -10,6 +11,7 @@ export function CodeSnippet({ code, label = 'Copy code' }: { code: string; label
   async function copy() {
     try {
       await navigator.clipboard.writeText(code)
+      trackEvent('copy_snippet')
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     } catch {

@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpDown, Check, ChevronRight, Link2, Printer, RotateCw } from 'lucide-react'
+import { Check, ChevronRight, Link2, Printer, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { AuditReport, PageRow } from '@/lib/seo/audit'
+import type { AuditReport } from '@/lib/seo/audit'
 import type { Category, CheckResult } from '@/lib/seo/types'
 import { CATEGORY_LABEL, scoreBand } from '@/lib/seo/scoring'
 import { THRESHOLDS, formatMetric } from '@/lib/seo/metrics'
@@ -12,6 +12,8 @@ import { ScoreRing } from './score-ring'
 import { IssueList } from './issue-list'
 import { CodeSnippet } from './code-snippet'
 import { AiPanel } from './ai-panel'
+import { PageExplorer, SiteOverview } from './report-site'
+import { trackEvent } from '@/lib/analytics'
 import { BAND, EFFORT_LABEL, SEVERITY } from './status'
 import { Filter, StatStrip, Status, shortUrl } from './visuals/shared'
 
@@ -126,59 +128,6 @@ function SpeedPanel({ speed, error }: { speed: AuditReport['speed']; error: stri
   )
 }
 
-type SortKey = 'score' | 'words' | 'url'
-
-function PagesTable({ pages }: { pages: PageRow[] }) {
-  const [sort, setSort] = useState<SortKey>('score')
-  const sorted = useMemo(() => {
-    const list = [...pages]
-    if (sort === 'score') list.sort((a, b) => (a.score ?? -1) - (b.score ?? -1))
-    if (sort === 'words') list.sort((a, b) => a.words - b.words)
-    if (sort === 'url') list.sort((a, b) => a.url.localeCompare(b.url))
-    return list
-  }, [pages, sort])
-  const th = (key: SortKey, label: string, align = 'text-left') => (
-    <th scope="col" className={`px-4 py-2.5 text-xs font-medium text-muted-foreground ${align}`} aria-sort={sort === key ? 'ascending' : 'none'}>
-      <button type="button" onClick={() => setSort(key)} className="inline-flex items-center gap-1 hover:text-foreground">
-        {label} <ArrowUpDown className="h-3 w-3 print:hidden" aria-hidden />
-      </button>
-    </th>
-  )
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full text-sm">
-        <thead className="border-b border-border">
-          <tr>
-            {th('url', 'Page')}
-            {th('score', 'Score', 'text-right')}
-            {th('words', 'Words', 'text-right')}
-            <th scope="col" className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Issues</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {sorted.map((p) => (
-            <tr key={p.url} className="align-top">
-              <td className="max-w-[22rem] px-4 py-2.5">
-                <a href={p.url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{shortUrl(p.url) || '/'}</a>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{p.error ?? p.title ?? 'No title'}</p>
-              </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
-                {p.score === null ? <Status tone="bad">{p.status || 'Error'}</Status> : <span className={BAND[scoreBand(p.score)].text}>{p.score}</span>}
-              </td>
-              <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{p.words.toLocaleString()}</td>
-              <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs">
-                {p.critical > 0 && <span className={SEVERITY.critical.text}>{p.critical} critical </span>}
-                {p.warnings > 0 && <span className={SEVERITY.warning.text}>{p.warnings} warn.</span>}
-                {!p.critical && !p.warnings && p.score !== null && <span className="text-muted-foreground">—</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 export function ReportView({ report }: { report: AuditReport }) {
   const cats = CATEGORY_ORDER.filter((c) => report.results.some((r) => r.category === c))
   const [tab, setTab] = useState<Category>(cats[0])
@@ -202,6 +151,7 @@ export function ReportView({ report }: { report: AuditReport }) {
   }, [])
 
   async function copyLink() {
+    trackEvent('report_copy_link', { score: report.score })
     try {
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
@@ -216,12 +166,18 @@ export function ReportView({ report }: { report: AuditReport }) {
     <div className="space-y-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">SEO audit · {date} · {report.pages.length} pages checked</p>
+          <p className="text-sm text-muted-foreground">
+            SEO audit · {date} · {report.pages.length.toLocaleString()} pages checked
+            {report.limits.durationSeconds ? ` in ${report.limits.durationSeconds < 90 ? `${report.limits.durationSeconds} s` : `${Math.round(report.limits.durationSeconds / 60)} min`}` : ''}
+          </p>
           <h1 className="mt-1 break-words text-3xl font-semibold tracking-tight text-foreground md:text-4xl">{host}</h1>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button variant="outline" size="sm" onClick={copyLink}>{copied ? <Check aria-hidden /> : <Link2 aria-hidden />}{copied ? 'Link copied' : 'Copy link'}</Button>
-          <Button variant="outline" size="sm" onClick={() => window.print()}><Printer aria-hidden />Save as PDF</Button>
+          <Button variant="outline" size="sm" onClick={() => {
+            trackEvent('report_pdf', { score: report.score })
+            window.print()
+          }}><Printer aria-hidden />Save as PDF</Button>
           <Button size="sm" asChild><Link href={`/tools/seo-audit?url=${encodeURIComponent(report.startUrl)}`}><RotateCw aria-hidden />Run again</Link></Button>
         </div>
       </header>
@@ -289,6 +245,13 @@ export function ReportView({ report }: { report: AuditReport }) {
         </section>
       )}
 
+      {report.structure && (
+        <section aria-labelledby="site-heading">
+          <h2 id="site-heading" className="mb-3 text-lg font-semibold text-foreground">Site overview</h2>
+          <SiteOverview s={report.structure} limits={report.limits} />
+        </section>
+      )}
+
       <section aria-labelledby="speed-heading">
         <h2 id="speed-heading" className="mb-3 text-lg font-semibold text-foreground">Speed</h2>
         <SpeedPanel speed={report.speed} error={report.speedError} />
@@ -310,12 +273,13 @@ export function ReportView({ report }: { report: AuditReport }) {
       </section>
 
       <section aria-labelledby="pages-heading" className="print:break-before-page">
-        <h2 id="pages-heading" className="text-lg font-semibold text-foreground">Pages checked</h2>
+        <h2 id="pages-heading" className="text-lg font-semibold text-foreground">Pages</h2>
         <p className="mb-3 mt-0.5 text-sm text-muted-foreground">
-          {report.limits.reachedLimit ? `The first ${report.limits.maxPages} pages found, starting from your homepage.` : 'Every page we could find by following links from your homepage and sitemap.'}
-          {report.limits.sitemapUrls > report.pages.length && ` Your sitemap lists ${report.limits.sitemapUrls.toLocaleString()} URLs.`}
+          {report.version === 2
+            ? `Every page scanned: your sitemap first, then pages found through links${report.limits.reachedLimit ? `, up to the ${report.limits.maxPages.toLocaleString()}-page limit` : ''}.`
+            : report.limits.reachedLimit ? `The first ${report.limits.maxPages} pages found, starting from your homepage.` : 'Every page we could find by following links from your homepage and sitemap.'}
         </p>
-        <PagesTable pages={report.pages} />
+        <PageExplorer pages={report.pages} site={report.site} />
       </section>
 
       <p className="text-xs text-muted-foreground">

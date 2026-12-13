@@ -73,7 +73,7 @@ export function IssueRow({ r }: { r: CheckResult }) {
 const GROUP_ORDER: Exclude<Severity, 'passed'>[] = ['critical', 'warning', 'notice']
 
 /** Findings grouped Critical → Warnings → Notices, with passed checks collapsed at the end. */
-export function IssueList({ results }: { results: CheckResult[] }) {
+export function IssueList({ results, emptyText = 'No problems found. Every check below passed.' }: { results: CheckResult[]; emptyText?: string }) {
   const passed = results.filter((r) => r.severity === 'passed')
   const issues = results.filter((r) => r.severity !== 'passed')
 
@@ -81,7 +81,7 @@ export function IssueList({ results }: { results: CheckResult[] }) {
     <div className="space-y-6">
       {issues.length === 0 && (
         <p className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground">
-          No problems found. Every check below passed.
+          {emptyText}
         </p>
       )}
 

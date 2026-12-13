@@ -1,4 +1,4 @@
-import { safeFetch } from '../fetcher'
+import { safeFetch, assertNotBlocked } from '../fetcher'
 import { parsePage } from '../parser'
 import { mapLimit } from '../net'
 import { fetchRobots, robotsVerdict, type RobotsFile } from '../robots'
@@ -14,7 +14,8 @@ import type { Runner } from './types'
 
 /** The www / non-www twin of a host, or null for subdomains (blog.example.com has no www twin). */
 export function wwwAlternate(host: string): string | null {
-  if (host.startsWith('www.')) return host.slice(4)
+  // www.gov.uk → gov.uk is a public suffix, not a website.
+  if (host.startsWith('www.')) return /^(co|com|org|net|ac|gov|edu|ne|or)\.[a-z]{2}$/.test(host.slice(4)) ? null : host.slice(4)
   const labels = host.split('.')
   // example.com, or example.co.uk / example.com.au style second-level country domains.
   const sld = labels.length === 3 && labels[2].length === 2 && /^(co|com|org|net|ac|gov|edu|ne|or)$/.test(labels[1])
@@ -25,7 +26,7 @@ const SITEMAP_GUESSES = ['/sitemap.xml', '/sitemap_index.xml', '/wp-sitemap.xml'
 
 async function fetchSitemap(url: string): Promise<ParsedSitemap> {
   try {
-    const res = await safeFetch(url, { keepRaw: true, maxBytes: 25 * 1024 * 1024, timeoutMs: 15_000, accept: 'application/xml,text/xml,*/*' })
+    const res = await safeFetch(url, { keepRaw: true, maxBytes: 25 * 1024 * 1024, timeoutMs: 25_000, accept: 'application/xml,text/xml,*/*' })
     return parseSitemap(res)
   } catch (e) {
     return { url, status: 0, kind: 'unknown', entries: [], namespaceOk: false, bytes: 0, compressed: false, error: (e as Error).message }
@@ -80,7 +81,14 @@ export interface SitemapDiscovery {
 }
 
 /** Finds sitemaps the way search engines do: robots.txt first, then common addresses. */
-export async function discoverSitemaps(input: URL, robotsFile?: RobotsFile): Promise<SitemapDiscovery> {
+export async function discoverSitemaps(
+  input: URL,
+  robotsFile?: RobotsFile,
+  /** Validator defaults read a sample; full audits read more child sitemaps until they have enough URLs. */
+  opts: { maxChildren?: number; perIndex?: number; stopAfterUrls?: number; budgetMs?: number } = {},
+): Promise<SitemapDiscovery> {
+  const { maxChildren = 10, perIndex = 5, stopAfterUrls = Infinity, budgetMs = Infinity } = opts
+  const started = Date.now()
   const site = input.origin + '/'
   const robots = robotsFile ?? (await fetchRobots(site))
   const robotsListed = robots.parsed.sitemaps.length > 0
@@ -106,9 +114,17 @@ export async function discoverSitemaps(input: URL, robotsFile?: RobotsFile): Pro
     }
   }
 
-  // Expand sitemap indexes (up to 5 children each, 10 in total).
-  const children = maps.filter((m) => m.kind === 'sitemapindex').flatMap((m) => m.entries.slice(0, 5).map((e) => e.loc)).slice(0, 10)
-  const childMaps = await mapLimit(children, 3, fetchSitemap)
+  // Expand sitemap indexes. Child sitemaps can be several MB each, so fetch two at a time and stop
+  // once we have enough URLs or run out of time.
+  const children = maps.filter((m) => m.kind === 'sitemapindex').flatMap((m) => m.entries.slice(0, perIndex).map((e) => e.loc)).slice(0, maxChildren)
+  const childMaps: ParsedSitemap[] = []
+  let collected = maps.filter((m) => m.kind === 'urlset').reduce((n, m) => n + m.entries.length, 0)
+  for (let i = 0; i < children.length; i += 2) {
+    if (collected >= stopAfterUrls || Date.now() - started > budgetMs) break
+    const batch = await mapLimit(children.slice(i, i + 2), 2, fetchSitemap)
+    childMaps.push(...batch)
+    collected += batch.reduce((n, m) => n + m.entries.length, 0)
+  }
   const all = [...maps, ...childMaps]
   const pageUrls: SitemapEntry[] = all.filter((m) => m.kind === 'urlset').flatMap((m) => m.entries)
   // The same URL can appear in several sitemap files.
@@ -229,6 +245,7 @@ export const SITE_RUNNERS: Record<string, Runner> = {
 
   indexability: async ({ url }) => {
     const res = await safeFetch(url)
+    assertNotBlocked(res)
     if (!/html|xml/i.test(res.contentType) && res.status < 400) {
       throw new ScanError(`That address returns ${res.contentType || 'a non-HTML file'}, not a web page.`, 'not_html', 422)
     }

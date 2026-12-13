@@ -1,6 +1,6 @@
 # SEO Tools Suite — Plan
 
-Status: **Phases 0–3 built** (all 24 tools live) · Branch: `seo-tools-suite` · Date: 2026-12-13
+Status: **Phases 0–4 built** (all 24 tools live; ready for review) · Branch: `seo-tools-suite` · Date: 2026-12-13
 
 Goal: add 24 working SEO tools to adsensechecker.in. A visitor enters a URL, the site scans it, and they get a clear report that says what is wrong, why it matters, and exactly how to fix it, with the most important fixes first. OpenAI is used to turn raw scan data into a prioritised, plain-English action plan and to do the jobs rules can't (content quality, rewrites, schema suggestions).
 
@@ -242,7 +242,7 @@ lib/seo/                            engine (section 3.1)
 | **1. Core tools (12)** ✅ | #3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21 + Image & Schema without AI. All deterministic. | Half the suite live, zero AI cost. |
 | **2. Performance + audit** ✅ | PSI client, #17, 18, 19, 20, crawler, Full Audit (#1) without AI, report storage, share link, PDF. | Full site report works end to end. |
 | **3. AI layer** ✅ | `ai.ts`, AI executive summary + priority plan in the audit, #2, 5, 6, 22, 23, 24, AI parts of #8 and #15, Turnstile, daily budget. | All 24 tools live. |
-| **4. Polish** | Golden-site pass, copy review, explainer content for all tool pages, nav/footer/sitemap/llms.txt updates, analytics events, performance tuning. | Ready to launch. |
+| **4. Polish** ✅ | Golden-site pass, copy review, explainer content for all tool pages, nav/footer/sitemap/llms.txt updates, analytics events, performance tuning. | Ready to launch. |
 
 Each phase is its own pull request so it can be reviewed and deployed independently.
 
@@ -264,3 +264,38 @@ Each phase is its own pull request so it can be reviewed and deployed independen
 - **Backlink checker, domain authority, keyword search volume, rank tracking**: need paid data (Ahrefs, Semrush, DataForSEO). Without it these tools would show made-up numbers. Can be added later with a DataForSEO key.
 - **Headless-browser rendering** (Puppeteer/Playwright): too heavy for Vercel functions; PSI covers rendered metrics.
 - **Scheduled re-scans / email alerts / user dashboards**: need accounts; candidate for v2.
+
+## 10. Phase 4 results (2026-12-13)
+
+**Real-site pass.** 18 URL-based tools × 12 sites (own blog, WordPress, Wikipedia, GitHub, BBC, a Shopify store, Next.js docs, GOV.UK, example.com, Le Monde, http://google.com, LinkedIn): 214 of 216 runs completed; the two failures were a network blip on GOV.UK. False positives found and fixed:
+
+- `Accept: */*` on link checks made GitHub return 400 → browser-style Accept header
+- `.json` rules in robots.txt read as blocked JavaScript
+- Identical duplicate canonical tags reported as conflicts → notice; conflicts stay a warning
+- Cross-domain sitemap URLs critical → warning (allowed when both domains are verified)
+- Rate-limited (429) and blocked (403) responses analysed as if they were the page → clear "site is limiting/blocking our scanner" error
+- Reading ease scored on non-English pages and on link lists (one giant "sentence") → per-block sentence splitting; English-only score skipped for other languages
+- Blog index pages judged as thin articles → recognised as listing pages
+- Child sitemap download timeouts reported as XML errors → separate notice; gentler fetching
+- `www.gov.uk` paired with the public suffix `gov.uk`
+- Temporary DNS failures (`EAI_AGAIN`) blamed on spelling → own message, plus one automatic DNS retry
+
+**Copy.** Each tool page gained a practical section (examples, checklists, common mistakes) and an extra FAQ: 474–701 words per page, about 570 on average. Ten pages are still under the 600-word target; the shortest are the AI writing tools.
+
+**Navigation and discovery.** Tools added to the footer, homepage, HTML sitemap and llms.txt (already in sitemap.xml and the main menu).
+
+**Analytics.** GA4 and Vercel Analytics events: `tool_run`, `tool_result`, `tool_error`, `audit_start`, `audit_complete`, `audit_error`, `report_copy_link`, `report_pdf`, `copy_snippet`. Only tool names, outcomes, scores and timings; never the URL or keyword entered.
+
+**Accessibility and performance.** In-browser audit (alt text, accessible names, labels, heading order, duplicate IDs, WCAG AA contrast) on the hub, the audit form, a report and 9 tool result pages in light and dark mode: no issues. Result panels now load on demand, so each tool page only downloads its own panel's code.
+
+## 11. Full-site audits (2026-12-13)
+
+The audit now scans **every sitemap URL**, then pages found only through links, up to `AUDIT_MAX_PAGES` (default 1,000), instead of 25 pages.
+
+- **Resumable job** (`lib/seo/audit-job.ts`): start (robots.txt + all sitemap files, up to 50 child sitemaps) → ~40-second crawl batches, each its own request (`/api/audit/[id]/step`) → finish (`/api/audit/[id]/finish`: site-wide analysis, homepage checks, broken links, speed test, AI plan). Compact per-page records are stored between batches; a lock stops two tabs processing the same job. The job id is in the page address, so a reload resumes; users can finish early.
+- **Polite crawling**: honours `Crawl-delay`, 6 requests at a time otherwise, halves concurrency and backs off on HTTP 429, retrying those pages.
+- **Site-wide analysis** (`lib/seo/checks/site.ts`): click depth, orphan pages, internal links per page, near-duplicate content (SimHash), duplicate titles/descriptions/H1s, competing titles, canonical targets, every sitemap entry's status, indexable pages missing from the sitemap, slow and heavy pages, per-page mixed content. On partial scans (limit reached or finished early) link-based claims are worded as "not linked from the pages we scanned".
+- **Report**: site overview (coverage, depth chart, status codes, duplicate groups) and a page explorer (search, 9 filters, sortable columns, pagination, CSV).
+- **Production requirement**: Upstash Redis, because batches run on different serverless instances.
+
+Measured: adsensechecker.in, all 51 pages in 16 s; wordpress.org, 150 pages in 2 batches, 69 s.

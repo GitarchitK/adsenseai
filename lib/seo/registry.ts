@@ -64,7 +64,7 @@ export const TOOLS: ToolDef[] = [
   // ── Site audits ─────────────────────────────────────────────
   {
     slug: 'seo-audit', name: 'Full Website SEO Audit', group: 'audit', ai: true, psi: true, status: 'live', phase: 2,
-    tagline: 'Scan up to 25 pages and get a score, category breakdown and a prioritised fix list you can share.',
+    tagline: 'Scan every page in your sitemap: scores, site structure, duplicates and a prioritised fix list you can share.',
     inputLabel: 'Your website', submitLabel: 'Start audit',
     steps: ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report', 'Writing your action plan'],
     related: ['adsense-readiness', 'page-speed', 'meta-tags'], guide: 'adsense-approval-requirements',
@@ -230,3 +230,43 @@ export const TOOLS: ToolDef[] = [
 
 export const getTool = (slug: string) => TOOLS.find((t) => t.slug === slug)
 export const liveTools = () => TOOLS.filter((t) => t.status === 'live')
+
+/** Compact names for the workspace sidebar. */
+const SHORT: Record<string, string> = {
+  'seo-audit': 'Full site audit',
+  'adsense-readiness': 'AdSense readiness',
+  'meta-tags': 'Meta tags',
+  'heading-structure': 'Headings',
+  'content-quality': 'Content quality',
+  'keyword-analyzer': 'Keywords & topics',
+  readability: 'Readability',
+  'image-seo': 'Image SEO',
+  'link-analyzer': 'Links',
+  'robots-txt': 'Robots.txt',
+  'sitemap-validator': 'XML sitemap',
+  'broken-links': 'Broken links',
+  'redirect-checker': 'Redirects',
+  indexability: 'Indexability',
+  'schema-validator': 'Schema markup',
+  'security-headers': 'Security headers',
+  'ai-visibility': 'AI search visibility',
+  'page-speed': 'Page speed',
+  'mobile-friendly': 'Mobile-friendly',
+  'page-weight': 'Page weight',
+  'social-preview': 'Social preview',
+  'ai-meta-generator': 'Title & meta writer',
+  'content-brief': 'Content brief',
+  'competitor-compare': 'Competitor compare',
+}
+
+export const shortName = (t: Pick<ToolDef, 'slug' | 'name'>) => SHORT[t.slug] ?? t.name
+
+/** Typical time to a result, shown before running so long scans don't feel stuck. */
+export function estimatedTime(t: Pick<ToolDef, 'slug' | 'psi' | 'ai'>): string {
+  if (t.slug === 'seo-audit') return '1–10 min'
+  if (t.slug === 'adsense-readiness') return '20–40 s'
+  if (t.psi) return '30–60 s'
+  if (t.slug === 'broken-links' || t.slug === 'sitemap-validator') return '10–40 s'
+  if (t.ai || t.slug === 'image-seo') return '10–20 s'
+  return 'About 5 s'
+}

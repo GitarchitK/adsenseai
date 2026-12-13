@@ -1,5 +1,6 @@
 import { POSTS, type PostCategory } from '@/lib/posts'
 import { SITE } from '@/lib/seo'
+import { liveTools } from '@/lib/seo/registry'
 
 // llms.txt (https://llmstxt.org): a plain-markdown map of the site for AI assistants and crawlers.
 export const dynamic = 'force-static'
@@ -31,6 +32,10 @@ export function GET() {
     for (const p of posts) lines.push(`- [${p.title}](${SITE.url}/blog/${p.slug}): ${p.description}`)
     lines.push('')
   }
+
+  lines.push('## Free SEO tools', '', `- [All tools](${SITE.url}/tools): scan a page or site and get a list of what to fix`)
+  for (const t of liveTools()) lines.push(`- [${t.name}](${SITE.url}/tools/${t.slug}): ${t.tagline}`)
+  lines.push('')
 
   lines.push(
     '## Optional',

@@ -39,7 +39,7 @@ export function pageMetrics(p: PageSnapshot): PageMetrics {
     tables: p.counts.tables,
     questionHeadings: p.counts.questionHeadings,
     schemaTypes: [...new Set([...schema.items.filter((i) => !i.nested).map((i) => i.type), ...p.microdataTypes])],
-    readingEase: p.mainWordCount >= 150 ? readabilityStats(p.mainText, p.paragraphs).readingEase : null,
+    readingEase: p.mainWordCount >= 150 && (!p.lang || /^en\b/i.test(p.lang)) ? readabilityStats(p.mainText, p.paragraphs, p.blocks).readingEase : null,
     responseMs: p.timeMs,
     author: !!p.byline.author,
     dated: !!(p.byline.published || p.byline.modified),

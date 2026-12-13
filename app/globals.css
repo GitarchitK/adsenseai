@@ -253,14 +253,16 @@
   z-index: 1;
 }
 
+/* "clip" stops sideways scrolling without turning html/body into scroll containers,
+   which with "hidden" silently broke every position: sticky element (navbar, tool sidebar). */
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 

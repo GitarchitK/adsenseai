@@ -127,7 +127,7 @@ export function robotsChecks(file: RobotsFile, testUrl: string, agent: string): 
     const blocked = file.parsed.groups
       .filter((g) => g.agents.includes('*') || g.agents.includes('googlebot'))
       .flatMap((g) => g.rules)
-      .filter((r) => r.type === 'disallow' && /(\.css|\.js|\/wp-includes|\/assets|\/static|\/_next)/i.test(r.path))
+      .filter((r) => r.type === 'disallow' && /(\.css|\.js)(?![a-z0-9])|^\/(wp-includes|assets|static|_next)(\/|$)/i.test(r.path))
     out.push(
       blocked.length
         ? c.fail('CSS or JavaScript files may be blocked', {

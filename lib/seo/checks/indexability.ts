@@ -124,8 +124,8 @@ export function indexabilityChecks(p: PageSnapshot, robots: RobotsFile): CheckRe
       id: 'index.canonical', category: 'technical', impact: 'warning', effort: 'quick',
       why: 'The canonical tag tells Google which URL to index when several show the same content.',
     })
-    if (p.canonicalCount > 1) {
-      out.push(c.fail(`${p.canonicalCount} canonical tags`, { fix: 'Keep exactly one canonical tag. With several, Google ignores them all.' }))
+    if (p.canonicals.length > 1) {
+      out.push(c.fail(`${p.canonicals.length} conflicting canonical tags`, { found: p.canonicals.join('\n'), fix: 'Keep exactly one canonical tag. When they disagree, Google ignores them all.' }))
     } else if (!p.canonical) {
       out.push(c.fail('No canonical tag', { severity: 'notice', fix: 'Add a canonical tag pointing to this page’s preferred URL.', snippet: `<link rel="canonical" href="${p.finalUrl}">` }))
     } else if (stripSlash(p.canonical) !== stripSlash(p.finalUrl)) {

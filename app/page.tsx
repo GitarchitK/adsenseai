@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import type { Metadata } from 'next'
+import { TOOLS } from '@/lib/seo/registry'
+
+const FEATURED_TOOLS = ['adsense-readiness', 'seo-audit', 'content-quality', 'meta-tags']
 
 export const metadata = pageMetadata({
   title: 'AdSense Approval Guides & Publisher Insights — AdSense Checker AI',
@@ -153,6 +156,32 @@ export default function BlogHomePage() {
                     <span className="text-[13px] tabular-nums text-muted-foreground">
                       {p.category} · {p.readMinutes} min
                     </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        {/* Free tools */}
+        <section className="container mx-auto px-6 pb-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">Check your own site</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Free tools that scan your pages and explain exactly what to fix.</p>
+            </div>
+            <Link href="/tools" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              All {TOOLS.length} tools <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <ul className="mt-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+            {FEATURED_TOOLS.map((slug) => {
+              const t = TOOLS.find((x) => x.slug === slug)!
+              return (
+                <li key={slug} className="bg-card">
+                  <Link href={`/tools/${slug}`} className="group block h-full px-5 py-4 transition-colors hover:bg-muted/60">
+                    <span className="block font-medium leading-snug group-hover:text-primary">{t.name}</span>
+                    <span className="mt-1 block text-[13px] text-muted-foreground">{t.tagline}</span>
                   </Link>
                 </li>
               )

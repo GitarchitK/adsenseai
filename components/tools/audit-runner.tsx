@@ -2,77 +2,139 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, Check, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, Globe, Loader2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { AuditProgress } from '@/lib/seo/audit-types'
 import { useTurnstile } from './turnstile'
+import { trackEvent } from '@/lib/analytics'
 
-const STEPS = ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report', 'Writing your action plan']
+const PHASES = ['Reading robots.txt and your sitemap', 'Scanning pages', 'Analysing the whole site', 'Speed test, report and action plan'] as const
 
-interface Progress {
-  step: string
-  detail?: string
-  done?: number
-  total?: number
+type State =
+  | { kind: 'idle' }
+  | { kind: 'starting' }
+  | { kind: 'running'; p: AuditProgress }
+  | { kind: 'redirecting' }
+  | { kind: 'error'; message: string; jobId?: string }
+
+const post = async (url: string, body?: unknown): Promise<{ ok: boolean; status: number; data: any }> => {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) }
 }
 
-type State = { kind: 'idle' } | { kind: 'running'; progress: Progress } | { kind: 'error'; message: string } | { kind: 'redirecting' }
+function formatEta(s: number | null): string | null {
+  if (s === null) return null
+  if (s < 60) return 'Less than a minute left'
+  const m = Math.round(s / 60)
+  return m < 60 ? `About ${m} min left` : `About ${Math.floor(m / 60)} h ${m % 60} min left`
+}
 
-/** Starts a full audit, shows real progress from the server stream, then opens the saved report. */
-export function AuditRunner() {
+/**
+ * Runs a full-site audit as a resumable job: starts it, crawls batch by batch (each a short request),
+ * then builds the report. The job id is kept in the address so a reload resumes it.
+ */
+export function AuditRunner({ maxPages }: { maxPages: number }) {
   const router = useRouter()
   const [url, setUrl] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
-  const started = useRef(false)
   const bot = useTurnstile(true)
+  const autoStarted = useRef(false)
+  const finishEarly = useRef(false)
+  const startedAt = useRef(0)
+
+  async function loop(id: string, first: AuditProgress) {
+    let p = first
+    let failures = 0
+    while (true) {
+      setState({ kind: 'running', p })
+      if (p.status === 'done' && p.reportId) {
+        trackEvent('audit_complete', { pages: p.pagesDone, seconds: Math.round((Date.now() - startedAt.current) / 1000) })
+        setState({ kind: 'redirecting' })
+        router.push(`/report/${p.reportId}`)
+        return
+      }
+      if (p.status === 'error') {
+        trackEvent('audit_error', { stage: 'finish' })
+        setState({ kind: 'error', message: p.error ?? 'The audit failed.', jobId: id })
+        return
+      }
+      const finishing = p.status === 'finalizing' || finishEarly.current
+      const r = await post(`/api/audit/${id}/${finishing ? 'finish' : 'step'}`)
+      if (!r.ok || !r.data) {
+        // Transient failures (a cold start, a dropped connection) are retried a few times.
+        if (r.status === 404 || ++failures > 3) {
+          trackEvent('audit_error', { stage: 'step', status: r.status })
+          setState({ kind: 'error', message: r.data?.error?.message ?? 'The audit stopped responding.', jobId: r.status === 404 ? undefined : id })
+          return
+        }
+        await new Promise((res) => setTimeout(res, 2000 * failures))
+        continue
+      }
+      failures = 0
+      p = r.data as AuditProgress
+      // Another request (e.g. from before a reload) is still working on this job: wait instead of hammering.
+      if (p.busy) await new Promise((res) => setTimeout(res, 2500))
+    }
+  }
 
   async function run(target: string) {
     if (!target.trim()) {
       setState({ kind: 'error', message: 'Enter your website’s address, for example example.com.' })
       return
     }
-    setState({ kind: 'running', progress: { step: STEPS[0] } })
+    finishEarly.current = false
+    startedAt.current = Date.now()
+    setState({ kind: 'starting' })
+    trackEvent('audit_start')
     try {
-      const res = await fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: target, turnstileToken: bot.token ?? undefined }) })
+      const r = await post('/api/audit', { url: target, turnstileToken: bot.token ?? undefined })
       bot.reset()
-      if (!res.ok || !res.body) {
-        const j = await res.json().catch(() => null)
-        setState({ kind: 'error', message: j?.error?.message ?? 'The audit couldn’t start. Please try again.' })
+      if (!r.ok || !r.data?.id) {
+        setState({ kind: 'error', message: r.data?.error?.message ?? 'The audit couldn’t start. Please try again.' })
+        trackEvent('audit_error', { stage: 'start', status: r.status })
         return
       }
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() ?? ''
-        for (const line of lines) {
-          if (!line.trim()) continue
-          const ev = JSON.parse(line)
-          if (ev.type === 'progress') setState({ kind: 'running', progress: ev })
-          if (ev.type === 'error') return setState({ kind: 'error', message: ev.message })
-          if (ev.type === 'done') {
-            setState({ kind: 'redirecting' })
-            router.push(`/report/${ev.id}`)
-            return
-          }
-        }
-      }
-      setState({ kind: 'error', message: 'The connection closed before the audit finished. Please try again.' })
+      const params = new URLSearchParams(window.location.search)
+      params.delete('url')
+      params.set('job', r.data.id)
+      window.history.replaceState(null, '', `${window.location.pathname}?${params}`)
+      await loop(r.data.id, r.data)
     } catch {
       setState({ kind: 'error', message: 'We lost the connection to the server. Check your internet connection and try again.' })
     }
   }
 
-  // Start automatically when opened with ?url= (e.g. "Run again"), once the bot check has a token.
+  async function resume(id: string) {
+    startedAt.current = Date.now()
+    setState({ kind: 'starting' })
+    try {
+      const res = await fetch(`/api/audit/${id}`)
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data) {
+        setState({ kind: 'error', message: data?.error?.message ?? 'This audit isn’t available any more. Start a new one.' })
+        return
+      }
+      await loop(id, data)
+    } catch {
+      setState({ kind: 'error', message: 'We lost the connection to the server. Check your internet connection and try again.', jobId: id })
+    }
+  }
+
+  // Resume with ?job=, or start automatically with ?url= (e.g. "Run again") once the bot check is ready.
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('url')
-    if (q) setUrl(q)
-    if (q && bot.ready && !started.current) {
-      started.current = true
-      run(q)
+    if (autoStarted.current) return
+    const params = new URLSearchParams(window.location.search)
+    const job = params.get('job')
+    const q = params.get('url')
+    if (job && /^[a-f0-9]{16}$/.test(job)) {
+      autoStarted.current = true
+      resume(job)
+    } else if (q) {
+      setUrl(q)
+      if (bot.ready) {
+        autoStarted.current = true
+        run(q)
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bot.ready])
@@ -82,72 +144,154 @@ export function AuditRunner() {
     run(url)
   }
 
-  const busy = state.kind === 'running' || state.kind === 'redirecting'
-  const current = state.kind === 'running' ? STEPS.indexOf(state.progress.step) : state.kind === 'redirecting' ? STEPS.length : -1
+  const busy = state.kind === 'starting' || state.kind === 'running' || state.kind === 'redirecting'
+  const p = state.kind === 'running' ? state.p : null
+  const phase = state.kind === 'starting' ? 0 : !p ? (state.kind === 'redirecting' ? 4 : -1) : p.status === 'crawling' ? 1 : p.status === 'finalizing' ? 2 : 4
+  const pct = p && p.target ? Math.round((p.pagesDone / p.target) * 100) : 0
 
   return (
     <div>
-      <form onSubmit={onSubmit} noValidate className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <label htmlFor="audit-url" className="mb-1.5 block text-sm font-medium text-foreground">Your website</label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="audit-url"
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="example.com"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            disabled={busy}
-            aria-invalid={state.kind === 'error' || undefined}
-            aria-describedby={state.kind === 'error' ? 'audit-error' : 'audit-hint'}
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-60 sm:flex-1 sm:text-sm"
-          />
-          <Button type="submit" size="lg" disabled={busy || !bot.ready} className="h-11 w-full sm:w-auto">{busy ? 'Auditing…' : 'Start audit'}</Button>
+      <form onSubmit={onSubmit} noValidate>
+        <div className="rounded-xl border border-border bg-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/15">
+          <label htmlFor="audit-url" className="sr-only">Your website</label>
+          <div className="flex items-center gap-2 p-2 pl-4">
+            <Globe className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              id="audit-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="Enter your website, e.g. example.com"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              disabled={busy}
+              aria-invalid={state.kind === 'error' || undefined}
+              aria-describedby={state.kind === 'error' ? 'audit-error' : 'audit-hint'}
+              className="h-11 min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60 sm:text-[15px]"
+            />
+            <Button type="submit" disabled={busy || !bot.ready} className="h-10 shrink-0 px-4">
+              <span className="hidden sm:inline">{busy ? 'Auditing…' : 'Start audit'}</span>
+              <span className="sm:hidden">{busy ? '…' : 'Go'}</span>
+              {!busy && <ArrowRight aria-hidden />}
+            </Button>
+          </div>
         </div>
-        <p id="audit-hint" className="mt-2 text-xs text-muted-foreground">
-          We check up to 25 pages, starting from your homepage. It usually takes 1–2 minutes.
+        <p id="audit-hint" className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 px-1 text-xs text-muted-foreground">
+          {state.kind === 'idle' && (
+            <>
+              <span>Try</span>
+              <button type="button" onClick={() => run('https://www.adsensechecker.in')} className="rounded-md border border-border bg-background px-2 py-1 text-foreground hover:bg-muted">
+                Example: adsensechecker.in
+              </button>
+            </>
+          )}
+          <span className="ml-auto">Every page in your sitemap, up to {maxPages.toLocaleString()} pages</span>
         </p>
         {bot.element}
         {state.kind === 'error' && (
-          <p id="audit-error" role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-400">
+          <div id="audit-error" role="alert" className="mt-3 flex flex-wrap items-start gap-3 rounded-lg border border-red-600/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-400">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {state.message}
-          </p>
+            <span className="min-w-0 flex-1">{state.message}</span>
+            {state.jobId && (
+              <Button type="button" variant="outline" size="sm" onClick={() => resume(state.jobId!)}>
+                <RotateCw aria-hidden /> Continue audit
+              </Button>
+            )}
+          </div>
         )}
       </form>
 
+      {state.kind === 'idle' && (
+        <div className="mt-8 grid gap-6 rounded-xl border border-dashed border-border p-6 sm:p-8 md:grid-cols-2">
+          <div>
+            <p className="text-sm font-medium text-foreground">How it works</p>
+            <ol className="mt-3 space-y-2.5">
+              {PHASES.map((s, i) => (
+                <li key={s} className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs tabular-nums text-foreground">{i + 1}</span>
+                  {s}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground">What you’ll get</p>
+            <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
+              {[
+                'Every sitemap page checked, plus pages found through links',
+                'Site structure: click depth, orphan pages, internal links',
+                'Duplicate content, canonical and sitemap problems',
+                'A ranked fix list, a page explorer and a shareable report',
+              ].map((x) => (
+                <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />{x}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {busy && (
-        <div role="status" aria-live="polite" className="mt-6 rounded-lg border border-border bg-card p-5">
-          <ol className="space-y-3">
-            {STEPS.map((step, i) => {
-              const done = i < current
-              const active = i === current
-              const p = state.kind === 'running' && active ? state.progress : null
+        <div role="status" aria-live="polite" className="mt-8 rounded-xl border border-border bg-card">
+          {/* Headline numbers */}
+          <div className="border-b border-border p-5 sm:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-sm text-muted-foreground">{phase <= 1 ? 'Pages scanned' : 'Pages scanned · building your report'}</p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
+                  {p ? p.pagesDone.toLocaleString() : 0}
+                  <span className="text-lg font-normal text-muted-foreground"> of {p ? p.target.toLocaleString() : '…'}</span>
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                {p && phase === 1 && formatEta(p.etaSeconds) && <p>{formatEta(p.etaSeconds)}</p>}
+                {p && p.sitemapUrls > 0 && <p className="text-xs">{p.sitemapUrls.toLocaleString()} URLs in your sitemap</p>}
+              </div>
+            </div>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${phase >= 2 ? 100 : pct}%` }} />
+            </div>
+            {p?.lastUrl && phase === 1 && <p className="mt-2 truncate text-xs text-muted-foreground">Latest: {p.lastUrl}</p>}
+          </div>
+
+          {/* Phases */}
+          <ol className="space-y-3 p-5 sm:p-6">
+            {PHASES.map((label, i) => {
+              const done = i < phase
+              const active = i === phase
               return (
-                <li key={step} className="flex items-start gap-3 text-sm">
+                <li key={label} className="flex items-center gap-3 text-sm">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                     {done ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden /> : active ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <span className="h-1.5 w-1.5 rounded-full bg-border" aria-hidden />}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={active ? 'font-medium text-foreground' : done ? 'text-muted-foreground' : 'text-muted-foreground/70'}>
-                      {step}
-                      {p?.total ? <span className="ml-2 tabular-nums text-muted-foreground">{p.done} of {p.total}</span> : null}
-                    </span>
-                    {p?.detail && <span className="block truncate text-xs text-muted-foreground">{p.detail}</span>}
-                    {p?.total ? (
-                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                        <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.round(((p.done ?? 0) / p.total) * 100)}%` }} />
-                      </span>
-                    ) : null}
-                  </span>
+                  <span className={active ? 'font-medium text-foreground' : done ? 'text-muted-foreground' : 'text-muted-foreground/70'}>{label}</span>
                 </li>
               )
             })}
           </ol>
-          {state.kind === 'redirecting' && <p className="mt-4 text-sm text-muted-foreground">Opening your report…</p>}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 text-xs text-muted-foreground sm:px-6">
+            <span className="min-w-0 flex-1">
+              {p && p.errors > 0 && <>{p.errors} page{p.errors === 1 ? '' : 's'} failed to load · </>}
+              {p && p.rateLimited > 0 && <>The site is limiting requests, so we’ve slowed down · </>}
+              Keep this tab open. If you close it, reopen this page’s link to continue.
+            </span>
+            {p && phase === 1 && p.pagesDone > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={finishEarly.current}
+                onClick={() => {
+                  finishEarly.current = true
+                  setState({ kind: 'running', p: { ...p } })
+                }}
+              >
+                {finishEarly.current ? 'Finishing after this batch…' : `Finish with ${p.pagesDone.toLocaleString()} pages`}
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

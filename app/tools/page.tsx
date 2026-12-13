@@ -1,8 +1,9 @@
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
-import { ToolDirectory } from '@/components/tools/tool-directory'
+import { WorkspaceShell } from '@/components/tools/workspace'
+import { QuickAudit, RecentScans, ToolGrid } from '@/components/tools/workspace-home'
 import { pageMetadata } from '@/lib/seo'
-import { TOOLS, liveTools } from '@/lib/seo/registry'
+import { liveTools } from '@/lib/seo/registry'
 
 export const metadata = pageMetadata({
   title: 'Free SEO Tools: audit and fix your website',
@@ -17,20 +18,28 @@ export default function ToolsPage() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main id="main-content">
-        <div className="container mx-auto max-w-4xl px-6 pb-20 pt-10 md:pt-14">
-          <header className="max-w-2xl">
-            <p className="text-sm text-muted-foreground">
-              {live} of {TOOLS.length} tools available · free, no sign-up
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground md:text-4xl">SEO tools</h1>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Enter a page address and get a clear list of what to fix, why it matters, and how to fix it, most important first.
-            </p>
-          </header>
-          <div className="mt-10">
-            <ToolDirectory />
+        <WorkspaceShell active={null}>
+          <div className="space-y-12 px-5 pb-16 pt-8 sm:px-8 lg:px-10 lg:pt-10">
+            <header className="max-w-3xl">
+              <p className="text-sm text-muted-foreground">{live} tools · free, no sign-up</p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">SEO workspace</h1>
+              <p className="mt-2 text-muted-foreground">
+                Scan a page or your whole site and get a clear list of what to fix, why it matters and how to fix it, most important first.
+              </p>
+            </header>
+
+            <section aria-labelledby="start-heading" className="max-w-3xl">
+              <h2 id="start-heading" className="mb-3 text-base font-semibold text-foreground">Start with a full audit</h2>
+              <QuickAudit />
+            </section>
+
+            <div className="max-w-3xl">
+              <RecentScans />
+            </div>
+
+            <ToolGrid />
           </div>
-        </div>
+        </WorkspaceShell>
       </main>
       <SiteFooter />
     </div>

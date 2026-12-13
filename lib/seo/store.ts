@@ -112,3 +112,26 @@ export function clientIp(headers: Headers): string {
     '0.0.0.0'
   )
 }
+
+// ── Locks and deletes (audit jobs) ────────────────────────────
+/** Sets the key only if it doesn't exist. Returns true when this caller got it (a lock). */
+export async function cacheSetNX(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+  try {
+    if (redis) return (await redis.set(key, value, { nx: true, ex: ttlSeconds })) === 'OK'
+    if (memGet(key) !== null) return false
+    memSet(key, value, ttlSeconds)
+    return true
+  } catch (err) {
+    console.error('[seo-cache] setnx failed', err)
+    return false
+  }
+}
+
+export async function cacheDel(key: string): Promise<void> {
+  try {
+    if (redis) await redis.del(key)
+    else memory.delete(key)
+  } catch (err) {
+    console.error('[seo-cache] del failed', err)
+  }
+}

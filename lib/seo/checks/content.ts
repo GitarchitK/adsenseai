@@ -10,6 +10,14 @@ export function contentChecks(p: PageSnapshot): CheckResult[] {
   const out: CheckResult[] = []
   const article = isArticle(p) || p.mainWordCount >= 600
 
+  if (p.counts.articles >= 3) {
+    out.push(check({
+      id: 'content.listing', category: 'content', impact: 'notice', effort: 'quick',
+      why: 'This page shows several posts, like a blog index or category page. Content quality is best judged on an individual article.',
+    }).fail('This looks like a list of posts', { fix: 'Run the analyzer on one of your articles for a meaningful review. Listing pages just need a clear heading and a short introduction.' }))
+    return out
+  }
+
   {
     const c = check({
       id: 'content.depth', category: 'content', impact: 'critical', effort: 'large',
@@ -70,8 +78,8 @@ export function contentChecks(p: PageSnapshot): CheckResult[] {
     )
   }
 
-  if (p.mainWordCount >= 150) {
-    const s = readabilityStats(p.mainText, p.paragraphs)
+  if (p.mainWordCount >= 150 && (!p.lang || /^en\b/i.test(p.lang))) {
+    const s = readabilityStats(p.mainText, p.paragraphs, p.blocks)
     const c = check({ id: 'content.readability', category: 'content', impact: 'notice', effort: 'medium', why: 'Content that’s easy to read keeps visitors engaged.' })
     out.push(s.readingEase < 40 ? c.fail(`Hard to read (reading ease ${s.readingEase})`, { fix: 'Shorten sentences and prefer everyday words. The Readability Checker shows the hardest sentences.' }) : c.pass(`Readable (reading ease ${s.readingEase})`))
   }

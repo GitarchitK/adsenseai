@@ -152,10 +152,16 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
         fix: 'Add a self-referencing canonical tag with the page’s full preferred URL.',
         snippet: `<link rel="canonical" href="${escapeAttr(p.finalUrl)}">`,
       }))
+    } else if (p.canonicalCount > 1 && p.canonicals.length > 1) {
+      out.push(c.fail(`Page has ${p.canonicalCount} conflicting canonical tags`, {
+        found: p.canonicals.join('\n'),
+        fix: 'Keep exactly one canonical tag. When they disagree, Google ignores all of them.',
+      }))
     } else if (p.canonicalCount > 1) {
-      out.push(c.fail(`Page has ${p.canonicalCount} canonical tags`, {
+      out.push(c.fail(`Canonical tag appears ${p.canonicalCount} times`, {
+        severity: 'notice',
         found: p.canonical,
-        fix: 'Keep exactly one canonical tag. When there are several, Google may ignore all of them.',
+        fix: 'The tags agree, so this is harmless, but keep just one (often a theme and an SEO plugin both add it).',
       }))
     } else if (stripSlash(p.canonical) !== stripSlash(p.finalUrl)) {
       out.push(c.fail('Canonical points to a different URL', {

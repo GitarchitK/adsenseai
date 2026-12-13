@@ -46,7 +46,7 @@ const DEFAULTS: Required<FetchOptions> = {
  * can never be reached.
  */
 const safeLookup: LookupFunction = (hostname, options, callback) => {
-  dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
+  lookupWithRetry(hostname, options as dns.LookupOptions, (err, addresses) => {
     if (err) return callback(err, '', 0)
     const list = addresses as dns.LookupAddress[]
     const bad = list.find((a) => !isPublicIp(a.address))
@@ -56,6 +56,17 @@ const safeLookup: LookupFunction = (hostname, options, callback) => {
     }
     if ((options as dns.LookupOptions).all) return (callback as any)(null, list)
     callback(null, list[0].address, list[0].family)
+  })
+}
+
+/** DNS lookup with one retry: resolvers occasionally fail under load, and a retry usually succeeds. */
+function lookupWithRetry(hostname: string, options: dns.LookupOptions, cb: (err: NodeJS.ErrnoException | null, addresses: dns.LookupAddress[]) => void, attempt = 0) {
+  dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err && attempt === 0 && ['ENOTFOUND', 'EAI_AGAIN', 'ETIMEOUT', 'ESERVFAIL'].includes(err.code ?? '')) {
+      setTimeout(() => lookupWithRetry(hostname, options, cb, 1), 300)
+      return
+    }
+    cb(err, (addresses as dns.LookupAddress[]) ?? [])
   })
 }
 
@@ -166,8 +177,10 @@ function friendlyError(err: unknown, url: URL): ScanError {
   if (e?.cause instanceof ScanError) return e.cause
   switch (e?.code) {
     case 'ENOTFOUND':
-    case 'EAI_AGAIN':
       return new ScanError(`We couldn’t find ${url.hostname}. Check the spelling of the address.`, 'fetch_failed', 502)
+    case 'EAI_AGAIN':
+      // Temporary DNS failure: the name may well be right, so don't blame the spelling.
+      return new ScanError(`We couldn’t look up ${url.hostname} just now (a temporary DNS problem). Please try again in a moment.`, 'fetch_failed', 503)
     case 'ECONNREFUSED':
       return new ScanError(`${url.hostname} refused the connection. The site may be down.`, 'fetch_failed', 502)
     case 'ECONNRESET':
@@ -246,9 +259,21 @@ export async function safeFetch(input: string | URL, options: FetchOptions = {})
   }
 }
 
+/** 403 and 429 almost always mean the site is refusing automated tools, not that the page is broken. */
+export function assertNotBlocked(res: FetchResult) {
+  const host = new URL(res.finalUrl).hostname
+  if (res.status === 429) {
+    throw new ScanError(`${host} is limiting automated requests right now (HTTP 429). Wait a few minutes and try again.`, 'fetch_failed', 503)
+  }
+  if (res.status === 403) {
+    throw new ScanError(`${host} refused our scanner (HTTP 403). If the page opens in your browser, a firewall or bot protection is blocking automated tools; search engines may be treated differently.`, 'fetch_failed', 502)
+  }
+}
+
 /** Fetches a page and insists it is HTML. */
 export async function fetchHtml(input: string | URL, options?: FetchOptions): Promise<FetchResult> {
   const res = await safeFetch(input, options)
+  assertNotBlocked(res)
   const isHtml = /html|xml/i.test(res.contentType) || (!res.contentType && /<html|<!doctype html/i.test(res.body.slice(0, 1000)))
   if (res.status < 400 && !isHtml) {
     throw new ScanError(`That address returns ${res.contentType || 'a non-HTML file'}, not a web page.`, 'not_html', 422)

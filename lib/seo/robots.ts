@@ -219,3 +219,9 @@ export function robotsVerdict(file: RobotsFile, agent: string, url: string): Rob
 }
 
 const truncate = (s: string) => (s.length > 60 ? `${s.slice(0, 59)}…` : s)
+
+/** Crawl-delay (seconds) that applies to `agent`, if the site sets one. */
+export function crawlDelayFor(robots: ParsedRobots, agent: string): number | null {
+  for (const g of groupsFor(robots, agent)) if (g.crawlDelay && Number.isFinite(g.crawlDelay)) return g.crawlDelay
+  return null
+}

@@ -7,6 +7,7 @@ import { cacheGet, cacheSet, checkLimit, clientIp, hashKey } from '@/lib/seo/sto
 import { ScanError, type ToolResult } from '@/lib/seo/types'
 import { verifyTurnstile } from '@/lib/seo/turnstile'
 import { hasAi } from '@/lib/seo/ai'
+import { sameOrigin } from '@/lib/seo/http'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,18 +27,6 @@ const Body = z.object({
 
 function error(message: string, status: number, code = 'error') {
   return NextResponse.json({ error: { message, code } }, { status })
-}
-
-/** Only our own pages may call the API, so it can't be used as a free scanning backend by other sites. */
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin')
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
-  if (!origin || !host) return false
-  try {
-    return new URL(origin).host === host
-  } catch {
-    return false
-  }
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {

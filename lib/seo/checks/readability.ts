@@ -38,8 +38,9 @@ export interface ReadabilityStats {
 
 const PASSIVE = /\b(am|is|are|was|were|be|been|being)\s+(\w+ly\s+)?\w+(ed|en)\b/i
 
-export function readabilityStats(text: string, paragraphs: string[]): ReadabilityStats {
-  const sentences = splitSentences(text)
+export function readabilityStats(text: string, paragraphs: string[], blocks: string[] = []): ReadabilityStats {
+  // Split within blocks when we have them, so text without full stops (lists, menus) isn't one giant sentence.
+  const sentences = blocks.length ? blocks.flatMap((b) => splitSentences(b)) : splitSentences(text)
   const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
   const syl = words.reduce((n, w) => n + syllables(w), 0)
   const wc = words.length || 1
@@ -83,7 +84,7 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
     return { results: out, stats: null }
   }
 
-  const s = readabilityStats(text, p.paragraphs)
+  const s = readabilityStats(text, p.paragraphs, p.blocks)
   const english = !p.lang || /^en\b/i.test(p.lang)
 
   if (!english) {
@@ -93,7 +94,8 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
     }).fail(`Page language is “${p.lang}”`, { fix: 'Treat the reading-ease score as a rough guide; sentence and paragraph length checks still apply.' }))
   }
 
-  {
+  // The reading-ease formula only works for English; other languages get the sentence and paragraph checks.
+  if (english) {
     const c = check({
       id: 'readability.ease', category: 'content', impact: 'warning', effort: 'medium', label: 'Text is hard to read',
       why: 'Most people read online at about a grade 8 level. Hard-to-read pages lose readers early, which hurts engagement.',

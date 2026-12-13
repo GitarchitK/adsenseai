@@ -7,17 +7,20 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => <
 
 export const seoAudit: ToolContent = {
   title: 'Free Website SEO Audit: scan your site and get a fix list',
-  description: 'Audit up to 25 pages of your website for technical, on-page, content, speed and AI search problems. Get a score, a ranked fix list and a shareable report.',
+  description: 'Audit every page in your sitemap for technical, on-page, content, speed and AI search problems, plus site structure. Get a ranked fix list and a shareable report.',
   body: (
     <>
       <ArticleSection title="What the audit does">
         <p>
-          The audit crawls your site the way a search engine does: it starts at your homepage, follows your internal links, and adds pages from your sitemap, up to
-          25 pages. Every page goes through the same checks as our individual tools, and site-wide settings are checked once. You get a single report with:
+          The audit reads your sitemap and scans every page in it, then the pages it finds by following your internal links, up to 1,000 pages. Every page goes
+          through the same checks as our individual tools; then the audit looks at the site as a whole: how pages link together, which are hard to reach, which
+          duplicate each other, and whether your sitemap and canonical tags agree with what’s really there. You get a single report with:
         </p>
         <ArticleList>
           <li><B>An overall score</B> and scores for technical SEO, on-page SEO, content, performance, AI visibility and social sharing.</li>
           <li><B>A “fix these first” list</B> ranked by severity, how many pages each problem affects, and how much work it takes, with a checkbox to track progress.</li>
+          <li><B>A site overview</B>: click depth from the homepage, orphan pages, status codes, near-duplicate content and sitemap coverage.</li>
+          <li><B>A page explorer</B> to search, filter (errors, thin, orphans, deep, slow, not in sitemap) and export every page as CSV.</li>
           <li><B>Every finding</B>, with what we found, why it matters and how to fix it, grouped by category. Problems that repeat across pages appear once, with the list of affected pages.</li>
           <li><B>A page-by-page table</B> so you can see which pages need the most attention.</li>
           <li><B>Homepage speed</B> from Google PageSpeed Insights, including real-user Core Web Vitals when Google has them.</li>
@@ -44,11 +47,11 @@ export const seoAudit: ToolContent = {
     </>
   ),
   faq: [
-    { q: 'How many pages does the audit check?', a: 'Up to 25 pages per audit, starting with your homepage and the pages it links to, then pages from your sitemap. Problems in your theme or templates show up across those pages, so 25 is usually enough to find what matters.' },
-    { q: 'How long does it take?', a: 'Usually one to two minutes. Google’s speed test is the slowest part; the report still completes if it’s unavailable.' },
+    { q: 'How many pages does the audit check?', a: 'Every URL in your sitemap, then pages found only through links, up to 1,000 pages per audit. The limit keeps audits fast and avoids overloading your server; very large sites get a representative scan of their first 1,000 pages.' },
+    { q: 'How long does it take?', a: 'About a minute for a small site and a few minutes for several hundred pages. The progress screen shows an estimate. Keep the tab open; if you close it, reopening the page link continues where it stopped. You can also finish early with the pages scanned so far.' },
     { q: 'Is my report private?', a: 'Each report has a long random link that isn’t listed anywhere or indexed by search engines. Anyone you share the link with can see it. Reports are deleted after 30 days.' },
     { q: 'Does a higher score mean better rankings?', a: 'Not directly. The score summarises how many problems we found and how serious they are. Fixing them removes obstacles, but rankings also depend on content quality, links and competition.' },
-    { q: 'Will the audit affect my website?', a: 'No. It only reads public pages, the same as a visitor would, and it respects your robots.txt. It loads at most a few pages at a time.' },
+    { q: 'Will the audit affect my website?', a: 'No. It only reads public pages, like a visitor, respects robots.txt and Crawl-delay, loads at most six pages at a time, and slows down automatically if your server asks it to.' },
   ],
 }
 

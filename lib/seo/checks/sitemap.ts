@@ -125,7 +125,16 @@ export function sitemapChecks(opts: {
       id: 'sitemap.valid', category: 'technical', impact: 'critical', effort: 'medium',
       why: 'Search engines reject sitemaps with XML errors, so none of the URLs in them are read.',
     })
-    const broken = maps.filter((m) => m.error)
+    // status 0 = we couldn't download it (timeout, connection): not the same as a broken file.
+    const broken = maps.filter((m) => m.error && m.status > 0)
+    const unreachable = maps.filter((m) => m.error && m.status === 0)
+    if (unreachable.length) {
+      out.push(check({ id: 'sitemap.unreachable', category: 'technical', impact: 'notice', effort: 'quick', why: 'We couldn’t download some sitemap files in time. That’s often our connection or a large file, not a problem with the sitemap.' })
+        .fail(`${unreachable.length} sitemap file${unreachable.length === 1 ? '' : 's'} couldn’t be downloaded`, {
+          found: unreachable.slice(0, 6).map((m) => `${m.url}: ${m.error}`).join('\n'),
+          fix: 'Open them in your browser to confirm they load, and check the Sitemaps report in Google Search Console.',
+        }))
+    }
     out.push(
       broken.length
         ? c.fail(`${broken.length} sitemap file${broken.length === 1 ? ' has' : 's have'} errors`, {
@@ -176,8 +185,8 @@ export function sitemapChecks(opts: {
 
   {
     const c = check({
-      id: 'sitemap.hosts', category: 'technical', impact: 'critical', effort: 'quick',
-      why: 'A sitemap can only list URLs on its own site. Google ignores URLs for other domains.',
+      id: 'sitemap.hosts', category: 'technical', impact: 'warning', effort: 'quick',
+      why: 'A sitemap should list URLs on its own site. Google ignores URLs for other domains unless you’ve verified both in Search Console or the other domain’s robots.txt lists this sitemap.',
     })
     const foreign = pageUrls.filter((u) => {
       try {
@@ -190,7 +199,7 @@ export function sitemapChecks(opts: {
       foreign.length
         ? c.fail(`${foreign.length} URL${foreign.length === 1 ? ' is' : 's are'} on another domain or invalid`, {
             found: foreign.slice(0, 10).map((u) => u.loc || '(empty <loc>)').join('\n'),
-            fix: 'List only full URLs on this site. A staging or old domain in the sitemap usually means the CMS site address is set wrongly.',
+            fix: 'List only full URLs on this site. A staging or old domain in the sitemap usually means the CMS site address is set wrongly; old URLs from a previous domain should be removed.',
           })
         : c.pass('All URLs are on this site'),
     )
