@@ -1,7 +1,7 @@
 # Firebase App Hosting configuration
 # https://firebase.google.com/docs/app-hosting/configure
 #
-# This site is a static content blog: no secrets or environment variables are needed.
+# The SEO tools read optional secrets (see .env.local.example); add them here as `env:` entries if deploying to Firebase.
 
 runConfig:
   runtime: nodejs20

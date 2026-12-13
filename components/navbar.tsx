@@ -17,6 +17,7 @@ const TOP_BAR_LINKS = [
 const NAV_ITEMS = [
   { label: 'Home', href: '/', exact: true },
   { label: 'All guides', href: '/blog', exact: true },
+  { label: 'SEO tools', href: '/tools' },
   { label: 'Approval checklist', href: '/blog/adsense-approval-requirements' },
   { label: 'Fix rejections', href: '/blog/adsense-low-value-content-fix' },
   { label: 'High CPC niches', href: '/blog/adsense-high-cpc-niches-2026' },

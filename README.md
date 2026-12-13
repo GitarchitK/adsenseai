@@ -8,7 +8,17 @@ A Next.js (App Router) publisher blog covering Google AdSense approval, low valu
 - **Shared components**: `components/` (navbar, footer, author box, theme provider, UI primitives)
 - **Static assets**: `public/` (icons, logo, og-image)
 
-There is no backend, database, auth, payments, or AI integration. All content is statically authored in `app/blog/**/page.tsx`.
+All blog content is statically authored in `app/blog/**/page.tsx`.
+
+### SEO tools (`/tools`)
+
+- **Engine**: `lib/seo/` — safe fetcher (public IPs only, checked at connect time on every redirect), HTML parser, checks, scoring, cache and rate limits
+- **Tool list**: `lib/seo/registry.ts` is the single source of truth (hub, pages, API, sitemap)
+- **Runners**: `lib/seo/tools/index.ts`; **API**: `app/api/tools/[slug]/route.ts`
+- **UI**: `components/tools/`; **page copy**: `content/tools/`
+- **Plan**: `docs/SEO_TOOLS_PLAN.md`
+
+To add a tool: write its checks in `lib/seo/checks/`, add a runner, add page copy in `content/tools/`, then set `status: 'live'` in the registry. `npm test` fails if a live tool is missing a runner or copy.
 
 ## Local setup
 
@@ -17,7 +27,12 @@ npm install
 npm run dev
 ```
 
-No environment variables are required.
+The blog needs no environment variables. The SEO tools work locally without any; see `.env.local.example` for production keys (Upstash Redis for shared rate limits and cache).
+
+```bash
+npm test          # unit tests
+npm run typecheck
+```
 
 ## Build
 

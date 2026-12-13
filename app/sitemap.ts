@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { POSTS } from '@/lib/posts'
+import { liveTools } from '@/lib/seo/registry'
 
 const BASE = 'https://www.adsensechecker.in'
 
@@ -16,6 +17,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/terms`,       lastModified: new Date('2026-06-28'), changeFrequency: 'yearly',  priority: 0.4 },
     { url: `${BASE}/disclaimer`,  lastModified: new Date('2026-05-17'), changeFrequency: 'yearly',  priority: 0.4 },
     { url: `${BASE}/sitemap`,     lastModified: new Date(latestPost),   changeFrequency: 'weekly',  priority: 0.3 },
+    // SEO tools
+    { url: `${BASE}/tools`,       lastModified: new Date('2026-12-13'), changeFrequency: 'weekly',  priority: 0.9 },
+    ...liveTools().map((t) => ({
+      url: `${BASE}/tools/${t.slug}`,
+      lastModified: new Date('2026-12-13'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     // Blog posts
     ...POSTS.map((p) => ({
       url: `${BASE}/blog/${p.slug}`,

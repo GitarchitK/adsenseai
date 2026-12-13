@@ -288,6 +288,8 @@ img, video, iframe, svg {
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* Regions focused from code (tabindex="-1", e.g. scan results) aren't keyboard targets; no ring. */
+[tabindex="-1"]:focus-visible { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

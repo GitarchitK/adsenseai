@@ -1,12 +1,15 @@
 # Deployment Guide
 
-This is a static Next.js blog with no backend services. Deploy to any Node-compatible host.
+A Next.js blog with SEO tools served by API routes (`/api/tools/*`). Deploy to any Node-compatible host.
+
+For production, set the Upstash Redis keys from `.env.local.example` so rate limits and cache are shared across serverless instances. Everything works without them, with per-instance limits.
 
 ## Option A — Vercel (Recommended)
 
 1. Push to GitHub
 2. Import the repo in Vercel
-3. Deploy — no environment variables required
+3. Add the environment variables from `.env.local.example` (optional, recommended)
+4. Deploy
 
 ## Option B — Firebase Hosting
 
