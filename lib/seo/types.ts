@@ -18,6 +18,8 @@ export interface CheckResult {
   impact?: Exclude<Severity, 'passed'>
   /** Short headline, e.g. "Title tag is too long (78 characters)". */
   title: string
+  /** Generic headline for when this check is summarised across several pages, e.g. "Images without alt text". */
+  label?: string
   /** The actual value or element we found, shown as evidence. */
   found?: string
   /** Why it matters, 1–2 sentences. */
@@ -139,6 +141,10 @@ export interface PageSnapshot {
   mainWordCount: number
   /** Paragraph texts inside the main content area. */
   paragraphs: string[]
+  /** Structure counts inside the main content, plus page-wide script count. */
+  counts: { lists: number; tables: number; scripts: number; questionHeadings: number }
+  /** Authorship and dates from meta tags, JSON-LD or <time>. */
+  byline: { author: string | null; published: string | null; modified: string | null }
   tls?: TlsInfo
 }
 

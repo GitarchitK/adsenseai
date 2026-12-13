@@ -1,12 +1,14 @@
 import { safeFetch } from '../fetcher'
 import { parsePage } from '../parser'
 import { mapLimit } from '../net'
-import { fetchRobots, robotsVerdict } from '../robots'
+import { fetchRobots, robotsVerdict, type RobotsFile } from '../robots'
 import { normalizeUrl } from '../url'
 import { CRAWLERS, robotsChecks } from '../checks/robots'
 import { parseSitemap, sitemapChecks, type ParsedSitemap, type SampledUrl, type SitemapEntry } from '../checks/sitemap'
 import { redirectChecks, type ChainResult } from '../checks/redirects'
 import { indexabilityChecks, indexabilityVerdict } from '../checks/indexability'
+import { aiVisibilityChecks, botAccess } from '../checks/ai-visibility'
+import { loadPage } from './page-tools'
 import { ScanError } from '../types'
 import type { Runner } from './types'
 
@@ -62,6 +64,64 @@ async function sampleUrl(url: string): Promise<SampledUrl> {
   }
 }
 
+export interface SitemapDiscovery {
+  site: string
+  robots: RobotsFile
+  robotsListed: boolean
+  foundVia: 'robots' | 'guess' | 'input'
+  /** Top-level sitemap files. */
+  maps: ParsedSitemap[]
+  /** Top-level plus expanded child sitemaps. */
+  all: ParsedSitemap[]
+  pageUrls: SitemapEntry[]
+  distinctUrls: string[]
+  childSitemapsTotal: number
+  childSitemapsChecked: number
+}
+
+/** Finds sitemaps the way search engines do: robots.txt first, then common addresses. */
+export async function discoverSitemaps(input: URL, robotsFile?: RobotsFile): Promise<SitemapDiscovery> {
+  const site = input.origin + '/'
+  const robots = robotsFile ?? (await fetchRobots(site))
+  const robotsListed = robots.parsed.sitemaps.length > 0
+
+  let foundVia: SitemapDiscovery['foundVia'] = 'guess'
+  let candidates: string[] = []
+  if (/\.xml(\.gz)?$|sitemap/i.test(input.pathname) && input.pathname !== '/') {
+    foundVia = 'input'
+    candidates = [input.toString()]
+  } else if (robotsListed) {
+    foundVia = 'robots'
+    candidates = [...new Set(robots.parsed.sitemaps.map((s) => s.url).filter((u) => /^https?:\/\//.test(u)))].slice(0, 5)
+  }
+
+  let maps: ParsedSitemap[] = await mapLimit(candidates, 3, fetchSitemap)
+  if (foundVia === 'guess') {
+    for (const path of SITEMAP_GUESSES) {
+      const m = await fetchSitemap(new URL(path, site).toString())
+      if (!m.error) {
+        maps = [m]
+        break
+      }
+    }
+  }
+
+  // Expand sitemap indexes (up to 5 children each, 10 in total).
+  const children = maps.filter((m) => m.kind === 'sitemapindex').flatMap((m) => m.entries.slice(0, 5).map((e) => e.loc)).slice(0, 10)
+  const childMaps = await mapLimit(children, 3, fetchSitemap)
+  const all = [...maps, ...childMaps]
+  const pageUrls: SitemapEntry[] = all.filter((m) => m.kind === 'urlset').flatMap((m) => m.entries)
+  // The same URL can appear in several sitemap files.
+  const distinctUrls = [...new Set(pageUrls.map((e) => e.loc).filter((u) => /^https?:\/\//.test(u)))]
+  return {
+    site, robots, robotsListed, foundVia, maps, all, pageUrls, distinctUrls,
+    childSitemapsTotal: maps.filter((m) => m.kind === 'sitemapindex').reduce((n, m) => n + m.entries.length, 0),
+    childSitemapsChecked: childMaps.length,
+  }
+}
+
+export { sample, sampleUrl, chain, statusAs, fetchLlmsTxt, AI_SEARCH_UA }
+
 async function chain(start: string, primary: boolean): Promise<ChainResult> {
   try {
     const res = await safeFetch(start, { maxBytes: 256 * 1024, timeoutMs: 10_000 })
@@ -73,7 +133,39 @@ async function chain(start: string, primary: boolean): Promise<ChainResult> {
   }
 }
 
+const AI_SEARCH_UA = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.3; +https://openai.com/searchbot'
+
+/** Status code the site gives a request identifying as an AI search crawler. */
+async function statusAs(url: string, userAgent: string): Promise<number | null> {
+  try {
+    return (await safeFetch(url, { userAgent, maxBytes: 64 * 1024, timeoutMs: 8000 })).status
+  } catch {
+    return null
+  }
+}
+
+async function fetchLlmsTxt(url: string): Promise<{ status: number; bytes: number } | null> {
+  try {
+    const res = await safeFetch(new URL('/llms.txt', url).toString(), { maxBytes: 256 * 1024, timeoutMs: 6000, accept: 'text/plain,text/markdown,*/*' })
+    const html = /<html|<!doctype/i.test(res.body.slice(0, 300))
+    return { status: html ? 404 : res.status, bytes: html ? 0 : res.bytes }
+  } catch {
+    return null
+  }
+}
+
 export const SITE_RUNNERS: Record<string, Runner> = {
+  'ai-visibility': async ({ url }) => {
+    const page = await loadPage(url)
+    const [robots, botStatus, llmsTxt] = await Promise.all([fetchRobots(page.finalUrl), statusAs(page.finalUrl, AI_SEARCH_UA), fetchLlmsTxt(page.finalUrl)])
+    return {
+      url: page.url,
+      finalUrl: page.finalUrl,
+      results: aiVisibilityChecks({ page, robots, botStatus, llmsTxt }),
+      data: { access: botAccess(robots, page.finalUrl), robotsMode: robots.mode, botStatus, llmsTxt },
+    }
+  },
+
   'robots-txt': async ({ url, fields }) => {
     const agent = fields.agent || 'Googlebot'
     const target = normalizeUrl(url).toString()
@@ -103,53 +195,18 @@ export const SITE_RUNNERS: Record<string, Runner> = {
 
   'sitemap-validator': async ({ url }) => {
     const input = normalizeUrl(url)
-    const site = input.origin + '/'
-    const robots = await fetchRobots(site)
-    const robotsListed = robots.parsed.sitemaps.length > 0
-
-    let foundVia: 'robots' | 'guess' | 'input' = 'guess'
-    let candidates: string[]
-    if (/\.xml(\.gz)?$|sitemap/i.test(input.pathname) && input.pathname !== '/') {
-      foundVia = 'input'
-      candidates = [input.toString()]
-    } else if (robotsListed) {
-      foundVia = 'robots'
-      candidates = [...new Set(robots.parsed.sitemaps.map((s) => s.url).filter((u) => /^https?:\/\//.test(u)))].slice(0, 5)
-    } else {
-      candidates = []
-    }
-
-    let maps: ParsedSitemap[] = await mapLimit(candidates, 3, fetchSitemap)
-    if (foundVia === 'guess') {
-      for (const path of SITEMAP_GUESSES) {
-        const m = await fetchSitemap(new URL(path, site).toString())
-        if (!m.error) {
-          maps = [m]
-          break
-        }
-      }
-    }
-
-    // Expand sitemap indexes (up to 5 children each, 10 in total).
-    const children = maps.filter((m) => m.kind === 'sitemapindex').flatMap((m) => m.entries.slice(0, 5).map((e) => e.loc)).slice(0, 10)
-    const childMaps = await mapLimit(children, 3, fetchSitemap)
-    const all = [...maps, ...childMaps]
-    const pageUrls: SitemapEntry[] = all.filter((m) => m.kind === 'urlset').flatMap((m) => m.entries)
-    // The same URL can appear in several sitemap files; sample distinct URLs only.
-    const distinct = [...new Set(pageUrls.map((e) => e.loc).filter((u) => /^https?:\/\//.test(u)))]
-    const sampled = await mapLimit(sample(distinct, 12), 6, sampleUrl)
-
-    const indexTotals = maps.filter((m) => m.kind === 'sitemapindex').reduce((n, m) => n + m.entries.length, 0)
+    const d = await discoverSitemaps(input)
+    const sampled = await mapLimit(sample(d.distinctUrls, 12), 6, sampleUrl)
     return {
       url: input.toString(),
-      finalUrl: maps[0]?.url ?? site,
-      results: sitemapChecks({ site, maps: all, foundVia, robotsListed, pageUrls, sampled }),
+      finalUrl: d.maps[0]?.url ?? d.site,
+      results: sitemapChecks({ site: d.site, maps: d.all, foundVia: d.foundVia, robotsListed: d.robotsListed, pageUrls: d.pageUrls, sampled }),
       data: {
-        foundVia,
-        files: all.map((m) => ({ url: m.url, kind: m.kind, count: m.entries.length, error: m.error ?? null, compressed: m.compressed, bytes: m.bytes })),
-        childSitemapsTotal: indexTotals,
-        childSitemapsChecked: childMaps.length,
-        pageCount: pageUrls.length,
+        foundVia: d.foundVia,
+        files: d.all.map((m) => ({ url: m.url, kind: m.kind, count: m.entries.length, error: m.error ?? null, compressed: m.compressed, bytes: m.bytes })),
+        childSitemapsTotal: d.childSitemapsTotal,
+        childSitemapsChecked: d.childSitemapsChecked,
+        pageCount: d.pageUrls.length,
         sampled: sampled.map((s) => ({ url: s.url, status: s.status, finalUrl: s.finalUrl, outcome: s.outcome, noindex: !!s.noindex, note: s.note ?? null })),
       },
     }

@@ -9,6 +9,8 @@ interface Base {
   impact: Impact
   effort: Effort
   why: string
+  /** Generic headline used when results from several pages are merged. */
+  label?: string
 }
 
 /**

@@ -23,7 +23,7 @@ export interface ToolDef {
   /** One-line benefit for cards and the page subtitle. */
   tagline: string
   group: ToolGroup
-  /** Uses OpenAI. Image SEO and Schema get AI suggestions in Phase 3; until then they are false. */
+  /** Uses OpenAI. Tools whose AI layer arrives in Phase 3 (audit, speed, AI visibility, image SEO, schema) are false until then. */
   ai: boolean
   /** Uses Google PageSpeed Insights. */
   psi: boolean
@@ -57,9 +57,10 @@ const PAGE_STEPS = ['Fetching the page', 'Reading the HTML', 'Running checks']
 export const TOOLS: ToolDef[] = [
   // ── Site audits ─────────────────────────────────────────────
   {
-    slug: 'seo-audit', name: 'Full Website SEO Audit', group: 'audit', ai: true, psi: true, status: 'planned', phase: 2,
-    tagline: 'Scan up to 25 pages and get a score, category breakdown and a prioritised fix list.',
-    steps: ['Finding pages', 'Scanning pages', 'Measuring speed', 'Writing your action plan'],
+    slug: 'seo-audit', name: 'Full Website SEO Audit', group: 'audit', ai: false, psi: true, status: 'live', phase: 2,
+    tagline: 'Scan up to 25 pages and get a score, category breakdown and a prioritised fix list you can share.',
+    inputLabel: 'Your website', submitLabel: 'Start audit',
+    steps: ['Finding pages', 'Scanning pages', 'Checking site settings', 'Measuring speed', 'Building your report'],
     related: ['adsense-readiness', 'page-speed', 'meta-tags'], guide: 'adsense-approval-requirements',
   },
   {
@@ -159,25 +160,29 @@ export const TOOLS: ToolDef[] = [
     steps: PAGE_STEPS, related: ['redirect-checker', 'page-speed', 'indexability'],
   },
   {
-    slug: 'ai-visibility', name: 'AI Search Visibility Checker', group: 'technical', ai: true, psi: false, status: 'planned', phase: 2,
+    slug: 'ai-visibility', name: 'AI Search Visibility Checker', group: 'technical', ai: false, psi: false, status: 'live', phase: 2,
+    submitLabel: 'Check AI access',
     tagline: 'Can ChatGPT, Claude, Perplexity and Google’s AI read and cite your content?',
     steps: [...PAGE_STEPS, 'Checking AI crawler access'], related: ['robots-txt', 'schema-validator', 'content-quality'],
   },
 
   // ── Speed and mobile ────────────────────────────────────────
   {
-    slug: 'page-speed', name: 'Page Speed & Core Web Vitals', group: 'performance', ai: true, psi: true, status: 'planned', phase: 2,
+    slug: 'page-speed', name: 'Page Speed & Core Web Vitals', group: 'performance', ai: false, psi: true, status: 'live', phase: 2,
+    submitLabel: 'Test speed',
     tagline: 'Real-user LCP, INP and CLS plus lab scores, explained in plain English.',
     steps: ['Testing on mobile', 'Testing on desktop', 'Explaining results'], related: ['mobile-friendly', 'page-weight', 'image-seo'],
     guide: 'core-web-vitals-adsense',
   },
   {
-    slug: 'mobile-friendly', name: 'Mobile-Friendliness Checker', group: 'performance', ai: false, psi: true, status: 'planned', phase: 2,
+    slug: 'mobile-friendly', name: 'Mobile-Friendliness Checker', group: 'performance', ai: false, psi: true, status: 'live', phase: 2,
+    submitLabel: 'Test on mobile',
     tagline: 'Viewport, text size, tap targets and layout on a phone, with a screenshot.',
     steps: ['Loading on a phone', 'Checking layout'], related: ['page-speed', 'page-weight', 'meta-tags'],
   },
   {
-    slug: 'page-weight', name: 'Page Weight & Resource Analyzer', group: 'performance', ai: false, psi: true, status: 'planned', phase: 2,
+    slug: 'page-weight', name: 'Page Weight & Resource Analyzer', group: 'performance', ai: false, psi: true, status: 'live', phase: 2,
+    submitLabel: 'Measure page',
     tagline: 'What your page downloads, what blocks rendering, and which third-party scripts cost most.',
     steps: ['Loading the page', 'Measuring resources'], related: ['page-speed', 'image-seo', 'security-headers'],
   },

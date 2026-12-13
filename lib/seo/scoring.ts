@@ -86,11 +86,15 @@ export const BAND_LABEL: Record<ScoreBand, string> = {
 
 const EFFORT_COST = { quick: 1, medium: 2, large: 4 } as const
 
-/** Most valuable fixes first: severity × pages affected ÷ effort. Passed results are excluded. */
+/**
+ * Most valuable fixes first. Severity always wins (a critical problem outranks any number of notices);
+ * within a severity, problems on more pages and quicker fixes come first.
+ */
 export function prioritize(results: CheckResult[]): CheckResult[] {
-  const value = (r: CheckResult) =>
-    (r.severity === 'passed' ? 0 : SEVERITY_WEIGHT[r.severity]) * Math.max(1, r.pages?.length ?? 1) / EFFORT_COST[r.effort]
-  return results.filter((r) => r.severity !== 'passed').sort((a, b) => value(b) - value(a))
+  const value = (r: CheckResult) => Math.max(1, r.pages?.length ?? 1) / EFFORT_COST[r.effort]
+  return results
+    .filter((r) => r.severity !== 'passed')
+    .sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || value(b) - value(a))
 }
 
 const ORDER: Record<Severity, number> = { critical: 0, warning: 1, notice: 2, passed: 3 }

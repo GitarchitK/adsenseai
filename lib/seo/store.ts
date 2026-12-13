@@ -16,7 +16,10 @@ const redis =
 export const hasRedis = redis !== null
 
 // ── In-memory fallback ────────────────────────────────────────
-const memory = new Map<string, { value: unknown; expires: number }>()
+// Kept on globalThis: Next.js can load route handlers and pages as separate module copies in one
+// process (and reloads modules in dev), and they must share one store.
+const g = globalThis as typeof globalThis & { __seoMemoryStore?: Map<string, { value: unknown; expires: number }> }
+const memory = (g.__seoMemoryStore ??= new Map())
 
 function memGet<T>(key: string): T | null {
   const hit = memory.get(key)

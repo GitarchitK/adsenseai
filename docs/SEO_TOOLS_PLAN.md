@@ -1,6 +1,6 @@
 # SEO Tools Suite — Plan
 
-Status: **Phase 0 and Phase 1 built** (13 of 24 tools live) · Branch: `seo-tools-suite` · Date: 2026-12-13
+Status: **Phases 0–2 built** (18 of 24 tools live) · Branch: `seo-tools-suite` · Date: 2026-12-13
 
 Goal: add 24 working SEO tools to adsensechecker.in. A visitor enters a URL, the site scans it, and they get a clear report that says what is wrong, why it matters, and exactly how to fix it, with the most important fixes first. OpenAI is used to turn raw scan data into a prioritised, plain-English action plan and to do the jobs rules can't (content quality, rewrites, schema suggestions).
 
@@ -240,7 +240,7 @@ lib/seo/                            engine (section 3.1)
 |-------|-------|--------|
 | **0. Foundation** ✅ | Engine skeleton (fetcher with SSRF protection, parser, result format, scoring, registry), shared UI components, rate limiting + cache, env setup, test setup, `/tools` hub. | Any tool can now be added in a few hours. |
 | **1. Core tools (12)** ✅ | #3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21 + Image & Schema without AI. All deterministic. | Half the suite live, zero AI cost. |
-| **2. Performance + audit** | PSI client, #17, 18, 19, 20, crawler, Full Audit (#1) without AI, report storage, share link, PDF. | Full site report works end to end. |
+| **2. Performance + audit** ✅ | PSI client, #17, 18, 19, 20, crawler, Full Audit (#1) without AI, report storage, share link, PDF. | Full site report works end to end. |
 | **3. AI layer** | `ai.ts`, AI executive summary + priority plan in the audit, #2, 5, 6, 22, 23, 24, AI parts of #8 and #15, Turnstile, daily budget. | All 24 tools live. |
 | **4. Polish** | Golden-site pass, copy review, explainer content for all tool pages, nav/footer/sitemap/llms.txt updates, analytics events, performance tuning. | Ready to launch. |
 

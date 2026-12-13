@@ -257,7 +257,8 @@ export function schemaChecks(p: PageSnapshot): { results: CheckResult[]; blocks:
   for (const item of items) {
     if (item.missingRequired.length) {
       out.push(check({
-        id: `schema.required.${item.type}`, category: 'onpage', impact: item.nested ? 'warning' : 'critical', effort: 'quick',
+        // Missing required properties cost the rich result, not the page's ranking: a warning, not critical.
+        id: `schema.required.${item.type}`, category: 'onpage', impact: 'warning', effort: 'quick',
         why: item.richResult
           ? `Google requires these properties for the ${item.richResult} rich result. Without them the page isn’t eligible.`
           : `These properties are required wherever a ${item.type} is used inside another item.`,
@@ -279,9 +280,8 @@ export function schemaChecks(p: PageSnapshot): { results: CheckResult[]; blocks:
       }).fail(`${item.type} has dates in the wrong format`, { found: item.badDates.join('\n'), fix: 'Use ISO 8601, e.g. 2026-12-13 or 2026-12-13T09:00:00+05:30.' }))
     }
     if (item.note && !item.nested) {
-      out.push(check({ id: `schema.note.${item.type}`, category: 'onpage', impact: 'notice', effort: 'quick', why: item.note }).fail(`${item.type}: limited rich result support`, {
-        fix: 'No change needed. Keep the markup if it’s accurate, but don’t expect a rich result from it.',
-      }))
+      // Informational only: nothing to fix, so it doesn't count against the score.
+      out.push(check({ id: `schema.note.${item.type}`, category: 'onpage', impact: 'notice', effort: 'quick', why: item.note }).pass(`${item.type} markup is valid (rich results are limited for this type)`))
     }
   }
 

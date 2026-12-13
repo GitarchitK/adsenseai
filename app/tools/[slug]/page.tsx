@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import { Navbar } from '@/components/navbar'
 import { SiteFooter } from '@/components/site-footer'
 import { ToolRunner } from '@/components/tools/tool-runner'
+import { AuditRunner } from '@/components/tools/audit-runner'
 import { GROUPS, getTool, liveTools } from '@/lib/seo/registry'
 import { SITE, pageMetadata, getPost } from '@/lib/seo'
 import { TOOL_CONTENT } from '@/content/tools'
@@ -79,7 +80,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{tool.tagline}</p>
 
           <div className="mt-8">
-            <ToolRunner tool={{ slug: tool.slug, name: tool.name, fields: tool.fields, steps: tool.steps, inputLabel: tool.inputLabel, submitLabel: tool.submitLabel }} />
+            {tool.slug === 'seo-audit' ? <AuditRunner /> : <ToolRunner tool={{ slug: tool.slug, name: tool.name, fields: tool.fields, steps: tool.steps, inputLabel: tool.inputLabel, submitLabel: tool.submitLabel }} />}
           </div>
 
           {(related.length > 0 || guide) && (

@@ -95,7 +95,7 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
 
   {
     const c = check({
-      id: 'readability.ease', category: 'content', impact: 'warning', effort: 'medium',
+      id: 'readability.ease', category: 'content', impact: 'warning', effort: 'medium', label: 'Text is hard to read',
       why: 'Most people read online at about a grade 8 level. Hard-to-read pages lose readers early, which hurts engagement.',
     })
     out.push(
@@ -110,7 +110,7 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
 
   {
     const c = check({
-      id: 'readability.sentences', category: 'content', impact: 'warning', effort: 'medium',
+      id: 'readability.sentences', category: 'content', impact: 'warning', effort: 'medium', label: 'Many sentences over 25 words',
       why: 'Sentences over 25 words are much harder to follow, especially on a phone.',
     })
     const pct = Math.round(s.longSentenceShare * 100)
@@ -126,7 +126,7 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
 
   {
     const c = check({
-      id: 'readability.paragraphs', category: 'content', impact: 'notice', effort: 'quick',
+      id: 'readability.paragraphs', category: 'content', impact: 'notice', effort: 'quick', label: 'Paragraphs over 150 words',
       why: 'Walls of text drive readers away. Short paragraphs are easier to scan, especially on mobile.',
     })
     out.push(
@@ -140,7 +140,7 @@ export function readabilityChecks(p: PageSnapshot): { results: CheckResult[]; st
 
   if (english) {
     const c = check({
-      id: 'readability.passive', category: 'content', impact: 'notice', effort: 'medium',
+      id: 'readability.passive', category: 'content', impact: 'notice', effort: 'medium', label: 'Heavy use of the passive voice',
       why: 'Passive sentences (“the form was submitted”) are wordier and vaguer than active ones (“you submit the form”).',
     })
     const pct = Math.round(s.passiveShare * 100)

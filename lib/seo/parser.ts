@@ -124,6 +124,26 @@ export function parsePage(res: FetchResult): PageSnapshot {
   const mainText = clean(main.text())
   const paragraphs = main.find('p').map((_, el) => clean($(el).text())).get().filter((t) => t.length > 0)
 
+  const counts = {
+    lists: main.find('ul, ol').length,
+    tables: main.find('table').length,
+    scripts: $('script').length,
+    questionHeadings: headings.filter((h) => h.level > 1 && /\?$|^(how|what|why|when|where|which|who|can|does|do|is|are|should)\b/i.test(h.text)).length,
+  }
+
+  const ldText = jsonLd.join(' ')
+  const ldValue = (key: string) => new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`).exec(ldText)?.[1] ?? null
+  const metaProp = (prop: string) => clean($(`meta[property="${prop}" i], meta[name="${prop}" i]`).first().attr('content')) || null
+  const byline = {
+    author:
+      metaProp('author') ??
+      metaProp('article:author') ??
+      (/"author"\s*:\s*(?:\[\s*)?\{[^}]*?"name"\s*:\s*"([^"]+)"/.exec(ldText)?.[1] ?? null) ??
+      (clean($('[rel~="author" i], .author, .byline, [itemprop="author"]').first().text()) || null),
+    published: metaProp('article:published_time') ?? ldValue('datePublished') ?? $('time[datetime]').first().attr('datetime') ?? null,
+    modified: metaProp('article:modified_time') ?? ldValue('dateModified') ?? null,
+  }
+
   return {
     url: res.requestedUrl,
     finalUrl: res.finalUrl,
@@ -158,6 +178,8 @@ export function parsePage(res: FetchResult): PageSnapshot {
     mainText,
     mainWordCount: countWords(mainText),
     paragraphs,
+    counts,
+    byline,
     tls: res.tls,
   }
 }

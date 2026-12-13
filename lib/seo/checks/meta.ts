@@ -13,7 +13,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
   // ── HTTP status ──
   {
     const c = check({
-      id: 'meta.status', category: 'technical', impact: 'critical', effort: 'medium',
+      id: 'meta.status', category: 'technical', impact: 'critical', effort: 'medium', label: 'Pages returning errors',
       why: 'Google only indexes pages that return 200 OK. Error pages drop out of search results.',
     })
     out.push(
@@ -29,7 +29,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
   // ── Title ──
   {
     const c = check({
-      id: 'meta.title.present', category: 'onpage', impact: 'critical', effort: 'quick',
+      id: 'meta.title.present', category: 'onpage', impact: 'critical', effort: 'quick', label: 'Missing or empty title tag',
       why: 'The title is the clickable headline in Google results and one of the strongest on-page ranking signals.',
     })
     if (!p.title) {
@@ -43,7 +43,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
       const len = p.title.length
       const px = titleWidth(p.title)
       const lc = check({
-        id: 'meta.title.length', category: 'onpage', impact: 'warning', effort: 'quick',
+        id: 'meta.title.length', category: 'onpage', impact: 'warning', effort: 'quick', label: 'Title length needs adjusting',
         why: 'Google cuts titles wider than about 600 pixels, and very short titles waste space you could use to earn the click.',
       })
       if (px > TITLE_MAX_PX) {
@@ -73,7 +73,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
   // ── Meta description ──
   {
     const c = check({
-      id: 'meta.description.present', category: 'onpage', impact: 'warning', effort: 'quick',
+      id: 'meta.description.present', category: 'onpage', impact: 'warning', effort: 'quick', label: 'Missing or empty meta description',
       why: 'Google often uses the meta description as the text under your title. A good one raises click-through rate.',
     })
     const d = p.metaDescription
@@ -87,7 +87,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
       const len = d.length
       const px = descWidth(d)
       const lc = check({
-        id: 'meta.description.length', category: 'onpage', impact: 'notice', effort: 'quick',
+        id: 'meta.description.length', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Meta description length needs adjusting',
         why: 'Google trims descriptions longer than about 920 pixels (roughly 155–160 characters) on desktop.',
       })
       if (px > DESC_MAX_PX || len > DESC_MAX) {
@@ -144,7 +144,7 @@ export function metaChecks(p: PageSnapshot): CheckResult[] {
   // ── Canonical ──
   {
     const c = check({
-      id: 'meta.canonical', category: 'technical', impact: 'warning', effort: 'quick',
+      id: 'meta.canonical', category: 'technical', impact: 'warning', effort: 'quick', label: 'Canonical tag problems',
       why: 'A canonical tag tells Google which URL is the main version, preventing duplicates from ?query and http/www variants.',
     })
     if (!p.canonical) {

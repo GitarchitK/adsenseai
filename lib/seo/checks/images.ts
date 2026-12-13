@@ -76,7 +76,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.alt', category: 'onpage', impact: 'warning', effort: 'quick',
+      id: 'images.alt', category: 'onpage', impact: 'warning', effort: 'quick', label: 'Images without alt text',
       why: 'Alt text describes an image to screen-reader users and to search engines, which use it to rank images and understand the page.',
     })
     const missing = by('no-alt')
@@ -94,7 +94,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
   {
     const bad = [...by('filename-alt'), ...by('long-alt')]
     const c = check({
-      id: 'images.alt-quality', category: 'onpage', impact: 'notice', effort: 'quick',
+      id: 'images.alt-quality', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Images with unhelpful alt text',
       why: 'Alt text that is a file name says nothing; alt text that is very long is tiring to listen to.',
     })
     out.push(
@@ -109,7 +109,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.dimensions', category: 'performance', impact: 'warning', effort: 'quick',
+      id: 'images.dimensions', category: 'performance', impact: 'warning', effort: 'quick', label: 'Images without width and height',
       why: 'Without width and height, the browser can’t reserve space, so content jumps as images load. That is layout shift, part of Core Web Vitals (CLS).',
     })
     const missing = by('no-size')
@@ -126,7 +126,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.weight', category: 'performance', impact: 'warning', effort: 'medium',
+      id: 'images.weight', category: 'performance', impact: 'warning', effort: 'medium', label: 'Images over 200 KB',
       why: 'Large image files are the most common reason pages load slowly, especially on mobile data.',
     })
     const heavy = by('heavy')
@@ -142,7 +142,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.format', category: 'performance', impact: 'notice', effort: 'medium',
+      id: 'images.format', category: 'performance', impact: 'notice', effort: 'medium', label: 'Images that could be WebP or AVIF',
       why: 'WebP and AVIF files are typically 25–50% smaller than JPEG or PNG at the same quality.',
     })
     const old = by('old-format')
@@ -158,7 +158,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.lazy', category: 'performance', impact: 'notice', effort: 'quick',
+      id: 'images.lazy', category: 'performance', impact: 'notice', effort: 'quick', label: 'Off-screen images not lazy-loaded',
       why: 'Lazy loading delays off-screen images until they’re needed, so the first screen loads faster.',
     })
     const eager = by('not-lazy')
@@ -175,7 +175,7 @@ export function imageChecks(rows: ImageRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'images.broken', category: 'onpage', impact: 'critical', effort: 'quick',
+      id: 'images.broken', category: 'onpage', impact: 'critical', effort: 'quick', label: 'Broken images',
       why: 'Broken images look unprofessional, waste a request, and lose any image search traffic.',
     })
     const broken = by('broken')

@@ -3,6 +3,7 @@ import { metaTags } from './meta-tags'
 import { headingStructure, imageSeo, linkAnalyzer, readability } from './onpage'
 import { brokenLinks, indexabilityContent, redirectChecker, robotsTxt, schemaValidator, securityHeaders, sitemapValidator } from './technical'
 import { socialPreview } from './social'
+import { aiVisibility, mobileFriendly, pageSpeed, pageWeight, seoAudit } from './phase2'
 
 /** Explainer content per tool slug. A live tool must have an entry here (checked in tests). */
 export const TOOL_CONTENT: Record<string, ToolContent> = {
@@ -19,4 +20,9 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   'schema-validator': schemaValidator,
   'security-headers': securityHeaders,
   'social-preview': socialPreview,
+  'seo-audit': seoAudit,
+  'page-speed': pageSpeed,
+  'mobile-friendly': mobileFriendly,
+  'page-weight': pageWeight,
+  'ai-visibility': aiVisibility,
 }

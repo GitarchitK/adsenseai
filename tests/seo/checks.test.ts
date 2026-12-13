@@ -207,7 +207,7 @@ describe('schema', () => {
     const { results, items } = schemaChecks(p)
     const r = sev(results)
     expect(r['schema.json']).toBe('critical')
-    expect(r['schema.required.Product']).toBe('critical')
+    expect(r['schema.required.Product']).toBe('warning')
     expect(r['schema.dates.BlogPosting']).toBe('warning')
     expect(items.find((i) => i.type === 'BlogPosting')?.eligible).toBe(true)
   })
@@ -233,7 +233,7 @@ describe('security', () => {
 
 describe('social', () => {
   it('flags missing and relative og:image, and small images', () => {
-    expect(sev(socialChecks(page('<head></head>'), null))['social.og-image']).toBe('critical')
+    expect(sev(socialChecks(page('<head></head>'), null))['social.og-image']).toBe('warning')
     expect(sev(socialChecks(page('<head><meta property="og:image" content="/x.png"></head>'), null))['social.og-image']).toBe('warning')
     const small = socialChecks(page('<head><meta property="og:image" content="https://x.com/a.png"></head>'), {
       url: 'https://x.com/a.png', status: 200, contentType: 'image/png', bytes: 1000, size: { width: 300, height: 200, format: 'png' },

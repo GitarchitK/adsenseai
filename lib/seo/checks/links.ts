@@ -45,7 +45,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.internal', category: 'onpage', impact: 'warning', effort: 'medium',
+      id: 'links.internal', category: 'onpage', impact: 'warning', effort: 'medium', label: 'Pages with no internal links',
       why: 'Internal links help visitors find related pages and help search engines discover and rank the rest of your site.',
     })
     out.push(
@@ -57,7 +57,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.empty-text', category: 'onpage', impact: 'warning', effort: 'quick',
+      id: 'links.empty-text', category: 'onpage', impact: 'warning', effort: 'quick', label: 'Links without anchor text',
       why: 'Links with no text give search engines no clue what the target page is about, and screen readers announce them as just “link”.',
     })
     const empty = flagged('empty-text')
@@ -74,7 +74,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.generic-text', category: 'onpage', impact: 'notice', effort: 'quick',
+      id: 'links.generic-text', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Links with generic anchor text',
       why: 'Anchor text like “click here” wastes a chance to describe the linked page, which helps both SEO and accessibility.',
     })
     const generic = flagged('generic-text')
@@ -90,7 +90,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.insecure', category: 'technical', impact: 'notice', effort: 'quick',
+      id: 'links.insecure', category: 'technical', impact: 'notice', effort: 'quick', label: 'Links to http:// pages',
       why: 'Links to http:// pages send visitors to an unencrypted page, and browsers may warn them.',
     })
     const insecure = flagged('insecure')
@@ -106,7 +106,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.internal-nofollow', category: 'technical', impact: 'warning', effort: 'quick',
+      id: 'links.internal-nofollow', category: 'technical', impact: 'warning', effort: 'quick', label: 'Internal links marked nofollow',
       why: 'nofollow on your own links tells Google not to follow them, which can stop it discovering or valuing those pages.',
     })
     const nf = flagged('internal-nofollow')
@@ -122,7 +122,7 @@ export function linkChecks(p: PageSnapshot, rows: LinkRow[]): CheckResult[] {
 
   {
     const c = check({
-      id: 'links.count', category: 'onpage', impact: 'notice', effort: 'medium',
+      id: 'links.count', category: 'onpage', impact: 'notice', effort: 'medium', label: 'Pages with too many links',
       why: 'Pages with hundreds of links dilute the value passed to each and are hard for visitors to use.',
     })
     out.push(

@@ -37,7 +37,8 @@ describe('scoring', () => {
       r('warning', { title: 'many', pages: ['a', 'b', 'c', 'd'] }),
       r('passed'),
     ]).map((x) => x.title)
-    expect(order).toEqual(['many', 'quick', 'big', 'n'])
+    // Severity first; within it, more pages and less effort.
+    expect(order).toEqual(['quick', 'big', 'many', 'n'])
   })
 })
 
@@ -68,7 +69,8 @@ describe('registry', () => {
 
   it('every live tool has a runner and page content', () => {
     for (const t of liveTools()) {
-      expect(hasRunner(t.slug), `runner for ${t.slug}`).toBe(true)
+      // The full audit streams through its own route (/api/audit) instead of the shared tool runner.
+      if (t.slug !== 'seo-audit') expect(hasRunner(t.slug), `runner for ${t.slug}`).toBe(true)
       const c = TOOL_CONTENT[t.slug]
       expect(c, `content for ${t.slug}`).toBeDefined()
       expect(c.faq.length).toBeGreaterThanOrEqual(3)

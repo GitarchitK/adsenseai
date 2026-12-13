@@ -93,7 +93,7 @@ export function socialChecks(p: PageSnapshot, img: ShareImage | null): CheckResu
 
   {
     const c = check({
-      id: 'social.og-image', category: 'social', impact: 'critical', effort: 'medium',
+      id: 'social.og-image', category: 'social', impact: 'warning', effort: 'medium',
       why: 'Posts with a large image get far more attention and clicks. Without og:image, most platforms show a small or blank preview.',
     })
     const raw = og['og:image'] || og['og:image:url'] || og['og:image:secure_url']

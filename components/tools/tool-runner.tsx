@@ -13,6 +13,7 @@ import { MetaTagsVisual } from './visuals/meta-tags'
 import { BrokenLinksVisual, HeadingsVisual, ImagesVisual, LinksVisual, ReadabilityVisual } from './visuals/content'
 import { IndexabilityVisual, RedirectsVisual, RobotsVisual, SchemaVisual, SecurityVisual, SitemapVisual } from './visuals/technical'
 import { SocialVisual } from './visuals/social'
+import { AiVisibilityVisual, MobileVisual, PageSpeedVisual, WeightVisual } from './visuals/performance'
 
 /** Tool-specific panels shown between the summary and the issue list. */
 const VISUALS: Record<string, ComponentType<{ data: Record<string, unknown> }>> = {
@@ -29,6 +30,10 @@ const VISUALS: Record<string, ComponentType<{ data: Record<string, unknown> }>> 
   'schema-validator': SchemaVisual,
   'security-headers': SecurityVisual,
   'social-preview': SocialVisual,
+  'page-speed': PageSpeedVisual,
+  'mobile-friendly': MobileVisual,
+  'page-weight': WeightVisual,
+  'ai-visibility': AiVisibilityVisual,
 }
 
 const RECENT_KEY = 'seo-tools:recent'

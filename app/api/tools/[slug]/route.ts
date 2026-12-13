@@ -8,7 +8,8 @@ import { ScanError, type ToolResult } from '@/lib/seo/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+// Speed tools wait on Google PageSpeed Insights, which can take 30–60 s per device.
+export const maxDuration = 120
 
 const CACHE_TTL_SECONDS = 60 * 60
 

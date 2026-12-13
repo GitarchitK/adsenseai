@@ -4,7 +4,7 @@ import { CATEGORY_LABEL } from '@/lib/seo/scoring'
 import { CodeSnippet } from './code-snippet'
 import { EFFORT_LABEL, SEVERITY } from './status'
 
-function IssueRow({ r }: { r: CheckResult }) {
+export function IssueRow({ r }: { r: CheckResult }) {
   const s = SEVERITY[r.severity]
   const Icon = s.icon
   const hasDetail = Boolean(r.found || r.why || r.fix || r.snippet || r.pages?.length)

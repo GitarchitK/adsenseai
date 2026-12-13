@@ -24,6 +24,8 @@ export interface FetchOptions {
   keepRaw?: boolean
   /** Body is binary (images): skip text decoding, keep `raw`. */
   binary?: boolean
+  /** Override the User-Agent, e.g. to see how a site treats a named crawler. */
+  userAgent?: string
 }
 
 const DEFAULTS: Required<FetchOptions> = {
@@ -35,6 +37,7 @@ const DEFAULTS: Required<FetchOptions> = {
   accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   keepRaw: false,
   binary: false,
+  userAgent: USER_AGENT,
 }
 
 /**
@@ -93,7 +96,7 @@ function requestOnce(url: URL, opts: Required<FetchOptions>, signal: AbortSignal
         lookup: safeLookup,
         signal,
         headers: {
-          'User-Agent': USER_AGENT,
+          'User-Agent': opts.userAgent,
           Accept: opts.accept,
           'Accept-Language': 'en-US,en;q=0.9',
           'Accept-Encoding': 'gzip, deflate, br',

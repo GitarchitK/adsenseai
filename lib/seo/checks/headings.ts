@@ -31,7 +31,7 @@ export function headingChecks(p: PageSnapshot): CheckResult[] {
 
   {
     const c = check({
-      id: 'headings.h1', category: 'onpage', impact: 'critical', effort: 'quick',
+      id: 'headings.h1', category: 'onpage', impact: 'critical', effort: 'quick', label: 'Missing or empty H1',
       why: 'The H1 is the page’s main heading. It tells readers and search engines what the page is about at a glance.',
     })
     if (!h1s.length) {
@@ -48,7 +48,7 @@ export function headingChecks(p: PageSnapshot): CheckResult[] {
 
   if (h1s.length > 1) {
     out.push(check({
-      id: 'headings.h1.multiple', category: 'onpage', impact: 'notice', effort: 'quick',
+      id: 'headings.h1.multiple', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Pages with more than one H1',
       why: 'Google handles several H1s fine, but one clear H1 makes the page’s main topic unmistakable for readers and screen readers.',
     }).fail(`Page has ${h1s.length} H1 headings`, {
       found: h1s.map((h) => h.text || '(empty)').join('\n'),
@@ -74,7 +74,7 @@ export function headingChecks(p: PageSnapshot): CheckResult[] {
 
   {
     const c = check({
-      id: 'headings.skipped', category: 'onpage', impact: 'notice', effort: 'quick',
+      id: 'headings.skipped', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Headings that skip a level',
       why: 'Jumping levels (an H2 followed by an H4) breaks the outline screen-reader users navigate by, and blurs which sections belong together.',
     })
     const outline = headingOutline(hs)
@@ -91,7 +91,7 @@ export function headingChecks(p: PageSnapshot): CheckResult[] {
 
   {
     const c = check({
-      id: 'headings.empty', category: 'onpage', impact: 'warning', effort: 'quick',
+      id: 'headings.empty', category: 'onpage', impact: 'warning', effort: 'quick', label: 'Empty headings',
       why: 'Empty headings add noise to the outline and are announced as blank by screen readers.',
     })
     const empty = hs.filter((h) => !h.text)
@@ -107,7 +107,7 @@ export function headingChecks(p: PageSnapshot): CheckResult[] {
 
   {
     const c = check({
-      id: 'headings.long', category: 'onpage', impact: 'notice', effort: 'quick',
+      id: 'headings.long', category: 'onpage', impact: 'notice', effort: 'quick', label: 'Headings over 70 characters',
       why: 'Headings work best as short labels. Very long ones read like paragraphs and dilute the section’s main topic.',
     })
     const long = hs.filter((h) => h.text.length > 70)
