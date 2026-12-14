@@ -20,15 +20,17 @@ const Body = z.object({ url: z.string().min(1).max(2048), turnstileToken: z.stri
 export async function GET() {
   const status = await storageStatus()
   const ok = status.storage === 'redis' ? status.reachable : !status.serverless
-  return json({
-    ...status,
-    auditsWork: ok,
-    advice: ok
-      ? null
-      : status.storage === 'memory'
-        ? 'This deployment has no Upstash Redis credentials, so full audits fail between serverless instances. Connect Upstash Redis to this Vercel project for every environment you use (Production and Preview), then redeploy.'
-        : 'Upstash Redis is configured but not answering. Check the URL and token, and that the database is active.',
-  })
+  return json({ ...status, auditsWork: ok, advice: ok ? null : storageAdvice(status) })
+}
+
+function storageAdvice(s: Awaited<ReturnType<typeof storageStatus>>): string {
+  const env = s.vercelEnv ? `the ${s.vercelEnv} environment` : 'this deployment'
+  if (s.storage === 'redis') return 'Upstash Redis is configured but not answering. Check that the database is active and the token is correct (see error).'
+  if (s.nonUpstashUrl)
+    return 'This deployment has a redis:// connection string for a non-Upstash Redis, which this app can’t use (it needs Upstash’s REST API). Create an “Upstash for Redis” store in Vercel → Storage instead, or add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN from console.upstash.com, then redeploy.'
+  if (s.envNames.length)
+    return `Found Redis-related variables (${s.envNames.join(', ')}) but not a usable pair. The app needs UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN or KV_REST_API_URL + KV_REST_API_TOKEN (a shared prefix is fine). Add the missing one, then redeploy.`
+  return `No Redis variables are visible to ${env}. In Vercel → Storage, connect the Upstash store to this project with ${s.vercelEnv ?? 'this'} environment ticked (check Settings → Environment Variables), then redeploy: new variables only apply to new deployments.`
 }
 
 /** Starts a full-site audit job: reads robots.txt and every sitemap, queues the pages. Crawling happens in /step. */

@@ -27,7 +27,42 @@ export function findRedisEnv(env: Record<string, string | undefined>): { url: st
       }
     }
   }
+  // Some integrations set only a connection string (REDIS_URL, KV_URL…). For an Upstash database the
+  // REST endpoint is the same host over HTTPS, and the REST token is the connection password.
+  for (const name of connectionUrlNames(env)) {
+    const upstash = upstashFromConnectionUrl(env[name]!)
+    if (upstash) return { ...upstash, source: name }
+  }
   return null
+}
+
+/** Env names that hold a redis:// connection string. */
+function connectionUrlNames(env: Record<string, string | undefined>): string[] {
+  return Object.keys(env)
+    .filter((n) => /(^|_)(REDIS|KV)_URL$/.test(n) && /^rediss?:\/\//.test(env[n] ?? ''))
+    .sort()
+}
+
+export function upstashFromConnectionUrl(value: string): { url: string; token: string } | null {
+  try {
+    const u = new URL(value)
+    if (!/^rediss?:$/.test(u.protocol) || !u.hostname.endsWith('.upstash.io') || !u.password) return null
+    return { url: `https://${u.hostname}`, token: decodeURIComponent(u.password) }
+  } catch {
+    return null
+  }
+}
+
+/** For the status check: names only (never values) of variables that look Redis-related. */
+export function redisEnvNames(env: Record<string, string | undefined>): string[] {
+  return Object.keys(env)
+    .filter((n) => /REDIS|UPSTASH|(^|_)KV_/i.test(n) && !!env[n])
+    .sort()
+}
+
+/** True when a redis:// connection string exists but points somewhere other than Upstash (no REST API). */
+export function hasNonUpstashConnectionUrl(env: Record<string, string | undefined>): boolean {
+  return connectionUrlNames(env).some((n) => !upstashFromConnectionUrl(env[n]!))
 }
 
 const redisEnv = findRedisEnv(process.env)
@@ -51,13 +86,38 @@ export class StorageError extends Error {
 }
 
 /** Which storage this server uses, and whether it answers. No secrets. */
-export async function storageStatus(): Promise<{ storage: 'redis' | 'memory'; source: string | null; reachable: boolean; serverless: boolean; error?: string }> {
-  if (!redis) return { storage: 'memory', source: null, reachable: true, serverless: isServerless }
+export interface StorageStatus {
+  storage: 'redis' | 'memory'
+  /** The env variable the credentials came from. */
+  source: string | null
+  reachable: boolean
+  serverless: boolean
+  /** Names (not values) of Redis-related variables this deployment can see. */
+  envNames: string[]
+  /** A redis:// URL to a non-Upstash server, which this app can't use. */
+  nonUpstashUrl: boolean
+  /** Vercel environment and commit, to confirm which deployment answered. */
+  vercelEnv: string | null
+  commit: string | null
+  error?: string
+}
+
+/** Which storage this server uses, and whether it answers. No secrets. */
+export async function storageStatus(): Promise<StorageStatus> {
+  const base = {
+    source: redisEnv?.source ?? null,
+    serverless: isServerless,
+    envNames: redisEnvNames(process.env),
+    nonUpstashUrl: hasNonUpstashConnectionUrl(process.env),
+    vercelEnv: process.env.VERCEL_ENV ?? null,
+    commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+  }
+  if (!redis) return { storage: 'memory', reachable: true, ...base }
   try {
     await redis.ping()
-    return { storage: 'redis', source: redisEnv!.source, reachable: true, serverless: isServerless }
+    return { storage: 'redis', reachable: true, ...base }
   } catch (err) {
-    return { storage: 'redis', source: redisEnv!.source, reachable: false, serverless: isServerless, error: (err as Error).message.slice(0, 200) }
+    return { storage: 'redis', reachable: false, ...base, error: (err as Error).message.slice(0, 200) }
   }
 }
 
