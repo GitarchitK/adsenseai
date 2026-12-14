@@ -99,6 +99,8 @@ export interface StorageStatus {
   /** Vercel environment and commit, to confirm which deployment answered. */
   vercelEnv: string | null
   commit: string | null
+  /** Node.js version the server runs (firebase-admin needs 22+). */
+  node: string
   error?: string
 }
 
@@ -111,6 +113,7 @@ export async function storageStatus(): Promise<StorageStatus> {
     nonUpstashUrl: hasNonUpstashConnectionUrl(process.env),
     vercelEnv: process.env.VERCEL_ENV ?? null,
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+    node: process.version,
   }
   if (!redis) return { storage: 'memory', reachable: true, ...base }
   try {
