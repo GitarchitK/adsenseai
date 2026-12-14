@@ -58,13 +58,15 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds: number):
 }
 
 // ── Rate limits ───────────────────────────────────────────────
-export type LimitKind = 'scan' | 'audit' | 'ai'
+export type LimitKind = 'scan' | 'audit' | 'ai' | 'pay'
 
 /** Requests per IP per day. */
 export const DAILY_LIMITS: Record<LimitKind, number> = {
   scan: Number(process.env.LIMIT_SCANS_PER_DAY ?? 60),
   audit: Number(process.env.LIMIT_AUDITS_PER_DAY ?? 5),
   ai: Number(process.env.LIMIT_AI_PER_DAY ?? 20),
+  // Checkout attempts; generous, only there to stop order spam.
+  pay: Number(process.env.LIMIT_PAY_PER_DAY ?? 40),
 }
 
 const limiters = redis

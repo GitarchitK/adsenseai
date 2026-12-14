@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
 })
 
 export default function PrivacyPage() {
-  const updated = 'December 10, 2026'
+  const updated = 'December 13, 2026'
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -29,15 +29,20 @@ export default function PrivacyPage() {
               content: `When you visit AdSense Checker AI, we may collect:
 • Usage data: anonymous page views, referrer, and device/browser information.
 • Contact data: if you email us or submit the contact form, the name, email, and message you provide.
+• SEO tool data: the web addresses you scan and the reports we generate from those public pages.
+• Account data: if you sign in, your email address and name from Google or the email you use for a sign-in link.
+• Payment records: for purchases, the product, amount, date and Razorpay order and payment IDs. Card, UPI and bank details are handled by Razorpay; we never see or store them.
 • Cookies: as described in Section 3.
 
-We do not require you to create an account to read articles.`,
+You don't need an account to read articles or use the free tools. An account is needed only to buy a report or pass.`,
             },
             {
               title: '2. How We Use Your Information',
               content: `We use the limited information we collect to:
 • Publish and improve our editorial content
 • Respond to inquiries sent via the contact form or email
+• Run the SEO tools and audits you request, and keep the reports you unlock
+• Provide your account, process payments, send receipts and, if you turn them on, audit alert emails
 • Monitor site performance and prevent abuse
 • Comply with legal obligations`,
             },
@@ -46,6 +51,7 @@ We do not require you to create an account to read articles.`,
               content: `We use the following cookies and tracking technologies:
 • Google Analytics (Google LLC), which uses cookies to measure page views, traffic sources, and how visitors use the site. Google Analytics reports are aggregated; we do not use them to identify you. You can opt out with the Google Analytics Opt-out Browser Add-on: https://tools.google.com/dlpage/gaoptout
 • Vercel Web Analytics for anonymous, cookie-free usage statistics
+• A sign-in cookie (__session), set only if you sign in, which keeps you signed in for up to 14 days. It is strictly necessary for your account and is not used for tracking.
 • Google AdSense cookies: This website uses Google AdSense, a web advertising service provided by Google LLC. Google AdSense uses cookies to serve ads based on your prior visits to this website or other websites. You may opt out of personalized advertising by visiting Google's Ads Settings at https://www.google.com/settings/ads`,
             },
             {
@@ -71,12 +77,17 @@ To learn how Google uses information from sites that use its services, visit: ht
 • Google Analytics — audience measurement (see Section 3)
 • Vercel Web Analytics — anonymous usage statistics
 • Google AdSense — advertising (see Section 4)
+• Google Firebase — sign-in and storage of account, purchase and report records
+• Razorpay — payment processing for purchases (razorpay.com/privacy)
+• Resend — sending receipts and account emails
+• OpenAI — the text of public pages you ask us to analyse, for AI summaries and suggestions; never your account or payment details
+• Upstash — temporary storage of audit progress and reports
 
-We do not share data with payment processors, AI services, or any other third party.`,
+We do not share your data with anyone else, except where required by law.`,
             },
             {
               title: '6. Data Retention',
-              content: `We retain messages you send us for as long as needed to respond and maintain records. You may request deletion of any data you submitted at any time by contacting privacy@adsensechecker.in.`,
+              content: `We retain messages you send us for as long as needed to respond and maintain records. Free audit reports are kept for 30 days and unlocked reports for 12 months. Account data is kept while your account exists. Payment records are kept for 8 years, as Indian tax and accounting law requires, even if you delete your account. You may request deletion of your account or any data you submitted at any time by contacting privacy@adsensechecker.in.`,
             },
             {
               title: '7. Your Rights',

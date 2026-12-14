@@ -23,6 +23,8 @@ export interface SessionUser {
 export interface UserProfile {
   /** Active 30-day pass expiry (ISO), or null. */
   passActiveUntil: string | null
+  /** Full audits the pass allows (30 per purchase while it stays active). */
+  passAuditLimit: number
   usage: { periodStart: string | null; audits: number }
   createdAt: string | null
 }
@@ -88,13 +90,14 @@ const iso = (v: unknown): string | null => (v instanceof Timestamp ? v.toDate().
 
 /** Pass and usage details for the account page and, later, entitlement checks. */
 export async function getUserProfile(uid: string): Promise<UserProfile> {
-  const empty: UserProfile = { passActiveUntil: null, usage: { periodStart: null, audits: 0 }, createdAt: null }
+  const empty: UserProfile = { passActiveUntil: null, passAuditLimit: 0, usage: { periodStart: null, audits: 0 }, createdAt: null }
   if (!firestoreAvailable()) return empty
   try {
     const d = (await adminDb().collection('users').doc(uid).get()).data()
     if (!d) return empty
     return {
       passActiveUntil: iso(d.pass?.activeUntil),
+      passAuditLimit: Number(d.pass?.auditLimit ?? 0),
       usage: { periodStart: iso(d.usage?.periodStart), audits: Number(d.usage?.audits ?? 0) },
       createdAt: iso(d.createdAt),
     }

@@ -18,6 +18,8 @@ export type EventName =
   | 'report_copy_link'
   | 'report_pdf'
   | 'copy_snippet'
+  | 'checkout_start'
+  | 'checkout_paid'
 
 type Params = Record<string, string | number | boolean | null>
 
