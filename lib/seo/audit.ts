@@ -28,6 +28,8 @@ export interface AuditReport {
   version: 1 | 2
   site: string
   startUrl: string
+  /** What the site appears to be built with (older reports don't have it). */
+  platform?: string | null
   createdAt: string
   score: number
   categories: Partial<Record<Category, number>>

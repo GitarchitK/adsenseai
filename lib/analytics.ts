@@ -20,6 +20,7 @@ export type EventName =
   | 'copy_snippet'
   | 'checkout_start'
   | 'checkout_paid'
+  | 'fix_report'
 
 type Params = Record<string, string | number | boolean | null>
 

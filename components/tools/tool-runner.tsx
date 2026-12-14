@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Form
 import dynamic from 'next/dynamic'
 import { AlertCircle, ArrowRight, Check, Clock, CornerDownLeft, Globe, Link2, Plus, RotateCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { estimatedTime, type ToolDef } from '@/lib/seo/registry'
+import { estimatedTime, getTool, type ToolDef } from '@/lib/seo/registry'
+import { toolFixDoc } from '@/lib/seo/fix-report'
+import { FixExport } from './fix-export'
 import type { CheckResult, Severity, ToolResult } from '@/lib/seo/types'
 import { ScoreRing } from './score-ring'
 import { IssueList, IssueRow } from './issue-list'
@@ -106,6 +108,7 @@ function SummaryRail({ result, isGenerator, onRescan, onNew }: { result: ToolRes
             ))}
           </dl>
         )}
+        <FixExport source={result.tool} getDoc={() => toolFixDoc(result, getTool(result.tool)?.name ?? result.tool)} />
         <div className="space-y-2 p-4">
           <p className="truncate text-xs text-muted-foreground" title={result.finalUrl}>{displayInput(result.finalUrl)}</p>
           <p className="text-xs text-muted-foreground">

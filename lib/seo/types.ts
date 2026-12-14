@@ -151,6 +151,8 @@ export interface PageSnapshot {
   counts: { lists: number; tables: number; scripts: number; questionHeadings: number; articles: number }
   /** Authorship and dates from meta tags, JSON-LD or <time>. */
   byline: { author: string | null; published: string | null; modified: string | null }
+  /** What the site appears to be built with (WordPress, Next.js…), or null. */
+  platform: string | null
   tls?: TlsInfo
 }
 
@@ -164,6 +166,8 @@ export interface ToolResult {
   results: CheckResult[]
   /** Tool-specific data for the visual panel (SERP preview, heading tree…). */
   data?: Record<string, unknown>
+  /** What the scanned site appears to be built with, when the tool loaded a page. */
+  platform?: string | null
   cached?: boolean
 }
 

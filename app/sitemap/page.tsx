@@ -32,6 +32,9 @@ const sections = [
     links: [
       { href: '/privacy',    label: 'Privacy Policy',   desc: 'How we collect and use your data' },
       { href: '/terms',      label: 'Terms of Service', desc: 'Terms and conditions of use' },
+      { href: '/pricing',    label: 'Pricing',          desc: 'Full audit reports and the 30-day pass' },
+      { href: '/refund-policy', label: 'Refund and Cancellation Policy', desc: 'When and how refunds are made' },
+      { href: '/shipping-policy', label: 'Shipping and Delivery Policy', desc: 'How paid reports are delivered' },
       { href: '/disclaimer', label: 'Disclaimer',       desc: 'Editorial and affiliation disclaimer' },
     ],
   },

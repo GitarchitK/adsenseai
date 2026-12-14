@@ -1,5 +1,6 @@
 import { finishJob } from '@/lib/seo/audit-job'
-import { json, sameOrigin } from '@/lib/seo/http'
+import { AUDIT_GONE, AUDIT_STORAGE, json, sameOrigin } from '@/lib/seo/http'
+import { StorageError } from '@/lib/seo/store'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -10,7 +11,13 @@ export const maxDuration = 300
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return json({ error: { message: 'Requests must come from this website.' } }, 403)
   const { id } = await params
-  const progress = await finishJob(id)
-  if (!progress) return json({ error: { message: 'This audit isn’t available any more. Start a new one.' } }, 404)
-  return json(progress)
+  try {
+    const progress = await finishJob(id)
+    if (!progress) return json({ error: { message: AUDIT_GONE } }, 404)
+    return json(progress)
+  } catch (e) {
+    console.error('[audit] finish failed', id, e)
+    if (e instanceof StorageError) return json({ error: { message: AUDIT_STORAGE, code: 'storage' } }, 503)
+    return json({ error: { message: 'Building the report failed. Retrying usually works.' } }, 500)
+  }
 }

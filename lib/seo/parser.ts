@@ -1,3 +1,5 @@
+import { detectPlatform } from './platform'
+import { notePlatform } from './scan-context'
 import * as cheerio from 'cheerio'
 import type { FetchResult, Heading, ImageInfo, LinkInfo, PageSnapshot, Resource } from './types'
 import { resolveUrl, sameSite } from './url'
@@ -10,6 +12,8 @@ const clean =(s: string | undefined | null) => (s ?? '').replace(/\s+/g, ' ').tr
 /** Parses a fetched page once into everything the checks need. */
 export function parsePage(res: FetchResult): PageSnapshot {
   const $ = cheerio.load(res.body)
+  const platform = detectPlatform({ generator: clean($('meta[name="generator" i]').first().attr('content') ?? '') || null, headers: res.headers, resourceUrls: [], html: res.body })
+  notePlatform(platform)
   const base = (() => {
     const href = $('base[href]').attr('href')
     return (href && resolveUrl(href, res.finalUrl)) || res.finalUrl
@@ -187,6 +191,7 @@ export function parsePage(res: FetchResult): PageSnapshot {
     blocks,
     counts,
     byline,
+    platform,
     tls: res.tls,
   }
 }

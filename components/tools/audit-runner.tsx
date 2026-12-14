@@ -62,8 +62,10 @@ export function AuditRunner({ maxPages }: { maxPages: number }) {
       const r = await post(`/api/audit/${id}/${finishing ? 'finish' : 'step'}`)
       if (!r.ok || !r.data) {
         // Transient failures (a cold start, a dropped connection) are retried a few times.
-        if (r.status === 404 || ++failures > 3) {
+        const final = r.status === 404 || r.data?.error?.code === 'storage'
+        if (final || ++failures > 3) {
           trackEvent('audit_error', { stage: 'step', status: r.status })
+          if (r.status === 404) forgetJob()
           setState({ kind: 'error', message: r.data?.error?.message ?? 'The audit stopped responding.', jobId: r.status === 404 ? undefined : id })
           return
         }
@@ -75,6 +77,15 @@ export function AuditRunner({ maxPages }: { maxPages: number }) {
       // Another request (e.g. from before a reload) is still working on this job: wait instead of hammering.
       if (p.busy) await new Promise((res) => setTimeout(res, 2500))
     }
+  }
+
+  /** A job that no longer exists shouldn't be resumed again on reload. */
+  function forgetJob() {
+    const params = new URLSearchParams(window.location.search)
+    if (!params.has('job')) return
+    params.delete('job')
+    const q = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}`)
   }
 
   async function run(target: string) {
@@ -111,7 +122,8 @@ export function AuditRunner({ maxPages }: { maxPages: number }) {
       const res = await fetch(`/api/audit/${id}`)
       const data = await res.json().catch(() => null)
       if (!res.ok || !data) {
-        setState({ kind: 'error', message: data?.error?.message ?? 'This audit isn’t available any more. Start a new one.' })
+        if (res.status === 404) forgetJob()
+        setState({ kind: 'error', message: data?.error?.message ?? 'This audit has expired or its progress was lost. Start a new one.' })
         return
       }
       await loop(id, data)

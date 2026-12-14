@@ -57,6 +57,7 @@ export interface AuditJob {
   siteResults: CheckResult[]
   sitemap: { urls: number; chunks: number; files: number; truncated: boolean }
   queue: QueueItem[]
+  /** Short hashes of every URL already queued (see seenKey in audit-job.ts). */
   seen: string[]
   chunks: number
   pagesDone: number

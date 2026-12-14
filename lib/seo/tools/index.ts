@@ -5,6 +5,7 @@ import { SITE_RUNNERS } from './site-tools'
 import { SPEED_RUNNERS } from './speed-tools'
 import { AI_RUNNERS } from './ai-runners'
 import type { Runner, ToolInput } from './types'
+import { withScanContext } from '../scan-context'
 
 export type { ToolInput }
 
@@ -16,10 +17,11 @@ export const hasRunner = (slug: string) => slug in RUNNERS
 export async function runTool(slug: string, input: ToolInput): Promise<ToolResult> {
   const runner = RUNNERS[slug]
   if (!runner) throw new Error(`No runner for tool "${slug}"`)
-  const out = await runner(input)
+  const { value: out, context } = await withScanContext(() => runner(input))
   const results = [...out.results].sort(bySeverity)
   return {
     ...out,
+    platform: out.platform ?? context.platform,
     tool: slug,
     scannedAt: new Date().toISOString(),
     results,

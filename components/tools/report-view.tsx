@@ -14,6 +14,8 @@ import { CodeSnippet } from './code-snippet'
 import { AiPanel } from './ai-panel'
 import { PageExplorer, SiteOverview } from './report-site'
 import { trackEvent } from '@/lib/analytics'
+import { auditFixDoc } from '@/lib/seo/fix-report'
+import { FixExport } from './fix-export'
 import { BAND, EFFORT_LABEL, SEVERITY } from './status'
 import { Filter, StatStrip, Status, shortUrl } from './visuals/shared'
 
@@ -199,6 +201,10 @@ export function ReportView({ report }: { report: AuditReport }) {
         </div>
         <CategoryBars categories={report.categories} />
       </section>
+
+      <div className="print:hidden">
+        <FixExport variant="bar" source="seo-audit" getDoc={() => auditFixDoc(report, { reportUrl: typeof window === 'undefined' ? undefined : window.location.href.split('#')[0] })} />
+      </div>
 
       {(report.ai || report.aiUnavailable) && (
         <AiPanel

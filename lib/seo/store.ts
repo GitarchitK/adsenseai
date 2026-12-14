@@ -8,22 +8,63 @@ import { createHash } from 'node:crypto'
  * not shared between serverless instances.
  */
 
-// Upstash's own names, or the KV_* names the Vercel Marketplace integration sets.
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+/**
+ * Finds the Upstash REST credentials under Upstash's own names, the KV_* names the Vercel Marketplace
+ * integration sets, or either of those behind a custom prefix the integration lets you choose
+ * (e.g. STORAGE_KV_REST_API_URL). Exported for tests.
+ */
+export function findRedisEnv(env: Record<string, string | undefined>): { url: string; token: string; source: string } | null {
+  const pairs: [string, string][] = [
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+  ]
+  for (const [u, t] of pairs) if (env[u] && env[t]) return { url: env[u]!, token: env[t]!, source: u }
+  for (const name of Object.keys(env).sort()) {
+    for (const [u, t] of pairs) {
+      if (name !== u && name.endsWith(`_${u}`)) {
+        const token = env[name.slice(0, -u.length) + t]
+        if (env[name] && token) return { url: env[name]!, token, source: name }
+      }
+    }
+  }
+  return null
+}
 
-const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null
+const redisEnv = findRedisEnv(process.env)
+const redis = redisEnv ? new Redis({ url: redisEnv.url, token: redisEnv.token }) : null
 
-if (!redis && process.env.NODE_ENV === 'production') {
-  console.warn('[seo-store] No Upstash Redis configured: audits will fail across serverless instances.')
+/** On Vercel (and other serverless hosts) each request can run on a different instance. */
+export const isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY)
+
+if (!redis && isServerless) {
+  console.warn('[seo-store] No Upstash Redis configured: full audits can’t work across serverless instances.')
 }
 
 export const hasRedis = redis !== null
 
+/** Thrown when audit progress couldn't be saved, so the audit stops with a clear message instead of losing work. */
+export class StorageError extends Error {
+  constructor(message = 'Audit progress couldn’t be saved.') {
+    super(message)
+    this.name = 'StorageError'
+  }
+}
+
+/** Which storage this server uses, and whether it answers. No secrets. */
+export async function storageStatus(): Promise<{ storage: 'redis' | 'memory'; source: string | null; reachable: boolean; serverless: boolean; error?: string }> {
+  if (!redis) return { storage: 'memory', source: null, reachable: true, serverless: isServerless }
+  try {
+    await redis.ping()
+    return { storage: 'redis', source: redisEnv!.source, reachable: true, serverless: isServerless }
+  } catch (err) {
+    return { storage: 'redis', source: redisEnv!.source, reachable: false, serverless: isServerless, error: (err as Error).message.slice(0, 200) }
+  }
+}
+
 // ── In-memory fallback ────────────────────────────────────────
 // Kept on globalThis: Next.js can load route handlers and pages as separate module copies in one
 // process (and reloads modules in dev), and they must share one store.
-const g = globalThis as typeof globalThis & { __seoMemoryStore?: Map<string, { value: unknown; expires: number }> }
+const g = globalThis as typeof globalThis & { __seoMemoryStore?: Map<string, { value: unknown; expires: number; pinned?: boolean }> }
 const memory = (g.__seoMemoryStore ??= new Map())
 
 function memGet<T>(key: string): T | null {
@@ -36,9 +77,17 @@ function memGet<T>(key: string): T | null {
   return hit.value as T
 }
 
-function memSet(key: string, value: unknown, ttlSeconds: number) {
-  if (memory.size > 500) memory.delete(memory.keys().next().value as string)
-  memory.set(key, { value, expires: Date.now() + ttlSeconds * 1000 })
+function memSet(key: string, value: unknown, ttlSeconds: number, pinned = false) {
+  // Evict the oldest ordinary cache entry when full; audit progress (pinned) is never evicted.
+  if (memory.size > 500) {
+    for (const [k, v] of memory) {
+      if (!v.pinned) {
+        memory.delete(k)
+        break
+      }
+    }
+  }
+  memory.set(key, { value, expires: Date.now() + ttlSeconds * 1000, pinned })
 }
 
 // ── Cache ─────────────────────────────────────────────────────
@@ -59,6 +108,17 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds: number):
     else memSet(key, value, ttlSeconds)
   } catch (err) {
     console.error('[seo-cache] set failed', err)
+  }
+}
+
+/** Like cacheSet, but a failed write throws: for data that must not be lost (audit progress). */
+export async function cacheSetStrict(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  try {
+    if (redis) await redis.set(key, value, { ex: ttlSeconds })
+    else memSet(key, value, ttlSeconds, true)
+  } catch (err) {
+    console.error('[seo-cache] strict set failed', key, err)
+    throw new StorageError()
   }
 }
 

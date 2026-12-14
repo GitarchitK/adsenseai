@@ -33,6 +33,9 @@ const footerLinks = {
     { href: '/sitemap', label: 'Sitemap' },
     { href: '/privacy', label: 'Privacy policy' },
     { href: '/terms', label: 'Terms of service' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/refund-policy', label: 'Refunds and cancellations' },
+    { href: '/shipping-policy', label: 'Delivery policy' },
     { href: '/disclaimer', label: 'Disclaimer' },
   ],
 }

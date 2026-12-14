@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { createJob, progressOf } from '@/lib/seo/audit-job'
 import { normalizeUrl } from '@/lib/seo/url'
-import { checkLimit, clientIp } from '@/lib/seo/store'
+import { StorageError, checkLimit, clientIp, hasRedis, isServerless, storageStatus } from '@/lib/seo/store'
 import { verifyTurnstile } from '@/lib/seo/turnstile'
-import { json, sameOrigin } from '@/lib/seo/http'
+import { AUDIT_STORAGE, json, sameOrigin } from '@/lib/seo/http'
 import { ScanError } from '@/lib/seo/types'
 
 export const runtime = 'nodejs'
@@ -13,9 +13,32 @@ export const maxDuration = 120
 
 const Body = z.object({ url: z.string().min(1).max(2048), turnstileToken: z.string().max(4096).optional() })
 
+/**
+ * Storage check for the site owner: which store audits use and whether it answers. No secrets.
+ * Open /api/audit on a deployment to see it.
+ */
+export async function GET() {
+  const status = await storageStatus()
+  const ok = status.storage === 'redis' ? status.reachable : !status.serverless
+  return json({
+    ...status,
+    auditsWork: ok,
+    advice: ok
+      ? null
+      : status.storage === 'memory'
+        ? 'This deployment has no Upstash Redis credentials, so full audits fail between serverless instances. Connect Upstash Redis to this Vercel project for every environment you use (Production and Preview), then redeploy.'
+        : 'Upstash Redis is configured but not answering. Check the URL and token, and that the database is active.',
+  })
+}
+
 /** Starts a full-site audit job: reads robots.txt and every sitemap, queues the pages. Crawling happens in /step. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: { message: 'Requests must come from this website.' } }, 403)
+  // Without shared storage a serverless deployment loses the job between batches: refuse up front.
+  if (isServerless && !hasRedis) {
+    console.error('[audit] refused: no Upstash Redis on a serverless deployment')
+    return json({ error: { message: 'Full audits aren’t available on this server right now. Please try again later. (Site owner: connect Upstash Redis; /api/audit shows the storage status.)', code: 'storage' } }, 503)
+  }
   let url: string
   let token: string | undefined
   try {
@@ -38,6 +61,7 @@ export async function POST(req: Request) {
     return json(progressOf(job))
   } catch (e) {
     console.error('[audit] start failed for', url, e)
+    if (e instanceof StorageError) return json({ error: { message: AUDIT_STORAGE, code: 'storage' } }, 503)
     return json({ error: { message: e instanceof ScanError ? e.message : 'The audit couldn’t start. Please try again.' } }, e instanceof ScanError ? e.status : 500)
   }
 }

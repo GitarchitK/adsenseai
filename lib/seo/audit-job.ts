@@ -6,7 +6,7 @@
  * State lives in the shared store (Upstash Redis in production). Without Redis it only works while
  * every batch reaches the same server instance, e.g. local development.
  */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { fetchHtml } from './fetcher'
 import { parsePage } from './parser'
 import { crawlKey, shouldCrawl } from './crawler'
@@ -14,7 +14,7 @@ import { crawlDelayFor, fetchRobots, parseRobots, type RobotsFile } from './robo
 import { normalizeUrl } from './url'
 import { checkUrls } from './net'
 import { runPsi } from './psi'
-import { cacheDel, cacheGet, cacheSet, cacheSetNX } from './store'
+import { StorageError, cacheDel, cacheGet, cacheSet, cacheSetNX, cacheSetStrict } from './store'
 import { simhash } from './simhash'
 import { check } from './checks/helpers'
 import { robotsChecks } from './checks/robots'
@@ -54,10 +54,17 @@ export async function getJob(id: string): Promise<AuditJob | null> {
   return cacheGet<AuditJob>(jobKey(id))
 }
 
+/** Progress must never be lost silently: a failed write stops the batch with a clear error. */
 async function saveJob(job: AuditJob) {
   job.updatedAt = now()
-  await cacheSet(jobKey(job.id), job, JOB_TTL)
+  await cacheSetStrict(jobKey(job.id), job, JOB_TTL)
 }
+
+/**
+ * The job remembers every URL it has queued so pages aren't crawled twice. Short hashes keep that list
+ * small (about 12 bytes a URL instead of ~80), so the job stays well inside Redis request limits.
+ */
+const seenKey = (crawlKeyValue: string) => createHash('sha1').update(crawlKeyValue).digest('base64url').slice(0, 11)
 
 export function progressOf(job: AuditJob): AuditProgress {
   const totalMs = job.batches.reduce((n, b) => n + b.ms, 0)
@@ -98,20 +105,20 @@ export async function createJob(input: string): Promise<AuditJob> {
   const delay = crawlDelayFor(robots.parsed, USER_AGENT_TOKEN)
   const delayMs = delay && delay >= 0.5 ? Math.min(delay, 10) * 1000 : 0
 
-  const seen = new Set<string>([crawlKey(home)])
+  const seen = new Set<string>([seenKey(crawlKey(home))])
   const queue: QueueItem[] = [{ url: home, source: 'start' }]
   const sitemapKeys: string[] = []
   for (const u of discovery.distinctUrls) {
     const k = crawlKey(u)
     sitemapKeys.push(k)
-    if (seen.has(k) || !shouldCrawl(u, home, robots)) continue
-    seen.add(k)
+    if (seen.has(seenKey(k)) || !shouldCrawl(u, home, robots)) continue
+    seen.add(seenKey(k))
     if (queue.length < MAX_PAGES * 1.5) queue.push({ url: u, source: 'sitemap' })
   }
 
   const id = randomUUID().replace(/-/g, '').slice(0, 16)
   const chunks = Math.ceil(sitemapKeys.length / SITEMAP_CHUNK)
-  for (let n = 0; n < chunks; n++) await cacheSet(sitemapKey(id, n), sitemapKeys.slice(n * SITEMAP_CHUNK, (n + 1) * SITEMAP_CHUNK), JOB_TTL)
+  for (let n = 0; n < chunks; n++) await cacheSetStrict(sitemapKey(id, n), sitemapKeys.slice(n * SITEMAP_CHUNK, (n + 1) * SITEMAP_CHUNK), JOB_TTL)
 
   const job: AuditJob = {
     id,
@@ -138,6 +145,8 @@ export async function createJob(input: string): Promise<AuditJob> {
     lastUrl: null,
   }
   await saveJob(job)
+  // Read it back: if the store doesn't keep what we wrote, say so now rather than one batch later.
+  if (!(await getJob(id))) throw new StorageError('The audit couldn’t be saved on the server.')
   return job
 }
 
@@ -171,8 +180,8 @@ async function crawlOne(job: AuditJob, item: QueueItem, robots: RobotsFile, seen
       const k = crawlKey(l.url)
       outlinks.add(k)
       // Discover pages not in the sitemap, within limits.
-      if (!seen.has(k) && job.queue.length < job.maxPages * 1.5 && shouldCrawl(l.url, job.home, robots)) {
-        seen.add(k)
+      if (!seen.has(seenKey(k)) && job.queue.length < job.maxPages * 1.5 && shouldCrawl(l.url, job.home, robots)) {
+        seen.add(seenKey(k))
         job.queue.push({ url: l.url, source: 'link' })
       }
     }
@@ -268,11 +277,11 @@ export async function runStep(id: string): Promise<AuditProgress | null> {
     await Promise.all(Array.from({ length: job.concurrency }, (_, i) => (i === 0 ? worker() : sleep(i * 120).then(worker))))
 
     if (records.length) {
-      await cacheSet(pagesKey(id, job.chunks), records, JOB_TTL)
+      await cacheSetStrict(pagesKey(id, job.chunks), records, JOB_TTL)
       job.chunks++
       job.batches.push({ pages: records.length, ms: Date.now() - started })
     }
-    job.seen = [...seen].slice(0, job.maxPages * 10)
+    job.seen = [...seen].slice(0, job.maxPages * 20)
     if (!job.queue.length || job.pagesDone >= job.maxPages) job.status = 'finalizing'
     await saveJob(job)
     return progressOf(job)
@@ -426,6 +435,7 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
       version: 2,
       site: new URL(homeSnap.finalUrl).origin,
       startUrl: job.startUrl,
+      platform: homeSnap.platform,
       createdAt: now(),
       score,
       categories,
@@ -461,7 +471,7 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
     report.ai = ai.value
     report.aiUnavailable = ai.unavailable
 
-    await cacheSet(`seo:report:${report.id}`, report, REPORT_TTL)
+    await cacheSetStrict(`seo:report:${report.id}`, report, REPORT_TTL)
     job.status = 'done'
     job.reportId = report.id
     job.queue = []
