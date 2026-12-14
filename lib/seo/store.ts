@@ -99,7 +99,7 @@ export interface StorageStatus {
   /** Vercel environment and commit, to confirm which deployment answered. */
   vercelEnv: string | null
   commit: string | null
-  /** Node.js version the server runs (firebase-admin needs 22+). */
+  /** Node.js version the server runs. */
   node: string
   error?: string
 }
