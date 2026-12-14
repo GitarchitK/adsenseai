@@ -8,10 +8,15 @@ import { createHash } from 'node:crypto'
  * not shared between serverless instances.
  */
 
-const redis =
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-    ? new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN })
-    : null
+// Upstash's own names, or the KV_* names the Vercel Marketplace integration sets.
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+
+const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null
+
+if (!redis && process.env.NODE_ENV === 'production') {
+  console.warn('[seo-store] No Upstash Redis configured: audits will fail across serverless instances.')
+}
 
 export const hasRedis = redis !== null
 
