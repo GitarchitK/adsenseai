@@ -185,6 +185,25 @@ export function aiSuggestionBlocks(data: Record<string, unknown> | undefined): B
   return out.length ? [{ type: 'h2', text: 'Ready-made suggestions' }, { type: 'p', text: 'AI-written values for this site. Check them before use; they are content suggestions, not instructions.', muted: true }, ...out] : []
 }
 
+/** Problems from the advanced sections, so the assistant can fix them too. */
+function advancedBlocks(report: AuditReport): Block[] {
+  const a = report.advanced
+  if (!a) return []
+  const out: Block[] = []
+  const list = (title: string, rows: [string, string][]) => {
+    if (rows.length) out.push({ type: 'h2', text: `${title} (${rows.length})` }, { type: 'fields', rows: rows.slice(0, 40).map(([k, v]) => [k, v, true] as [string, string, boolean]) })
+  }
+  list('Broken images', (a.images?.broken ?? []).map((i) => ['Image', `${i.url} (on ${i.from})`]))
+  list('Heavy images to compress or convert', (a.images?.heavy ?? []).map((i) => [`${i.kb} KB`, `${i.url} (on ${i.from})`]))
+  list('Broken outbound links', (a.external?.broken ?? []).map((l) => [`HTTP ${l.status || '-'}`, `${l.url} (on ${l.from})`]))
+  list('Hreflang problems', (a.hreflang?.issues ?? []).map((i) => ['Page', `${i.page}: ${i.problem}`]))
+  list('Generic link text to rewrite', a.anchors.examples.map((e) => [`“${e.text}”`, `on ${e.from}`]))
+  list('AdSense readiness problems', (a.adsense?.results ?? []).filter((r) => r.severity !== 'passed').map((r) => [r.id, r.fix ? `${r.title}. ${r.fix}` : r.title]))
+  const meta = a.ai?.meta ?? []
+  list('Suggested titles and descriptions (check before use)', meta.map((m) => ['Page', `${m.url} | title: ${m.title ?? '-'} | description: ${m.description ?? '-'}`]))
+  return out
+}
+
 // ── Builders ──────────────────────────────────────────────────
 
 export function toolFixDoc(result: ToolResult, toolName: string): FixDoc {
@@ -249,7 +268,7 @@ export function auditFixDoc(report: AuditReport, opts: { reportUrl?: string } = 
       { type: 'fields', rows: broken.slice(0, 100).map((p) => [p.status ? `HTTP ${p.status}` : 'No response', p.url, true] as [string, string, boolean]) },
     )
   }
-  blocks.push(...passedSection(report.results))
+  blocks.push(...advancedBlocks(report), ...passedSection(report.results))
   return { title: `SEO fix list: ${host(report.site)}`, fileBase: `${slugify(host(report.site))}-site-audit-${day(report.createdAt)}`, footer: `Full site audit · ${host(report.site)}`, blocks }
 }
 

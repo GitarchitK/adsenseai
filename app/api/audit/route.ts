@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { createJob, progressOf } from '@/lib/seo/audit-job'
+import { createJob, progressOf, setForeground } from '@/lib/seo/audit-job'
+import { publish, queueConfigured } from '@/lib/seo/queue'
+import { MAX_PAGES } from '@/lib/seo/audit'
+import { getCurrentUser, getUserProfile } from '@/lib/auth/session'
+import { PASS_MAX_PAGES } from '@/lib/payments/products'
+import { paywallActive } from '@/lib/payments/reports'
 import { normalizeUrl } from '@/lib/seo/url'
 import { StorageError, checkLimit, clientIp, hasRedis, isServerless, storageStatus } from '@/lib/seo/store'
 import { verifyTurnstile } from '@/lib/seo/turnstile'
@@ -59,7 +64,21 @@ export async function POST(req: Request) {
     return json({ error: { message: `You’ve reached today’s limit for full audits. Try again in about ${hours} hour${hours === 1 ? '' : 's'}, or use the individual tools meanwhile.` } }, 429)
   }
   try {
-    const job = await createJob(url)
+    // Signed-in audits remember their owner (a pass holder's audit unlocks automatically), and pass
+    // holders can audit larger sites.
+    const user = await getCurrentUser().catch(() => null)
+    const profile = user && paywallActive() ? await getUserProfile(user.uid) : null
+    const hasPass = !!profile?.passActiveUntil && new Date(profile.passActiveUntil) > new Date()
+    let job = await createJob(url, { ownerUid: user?.uid ?? null, maxPages: hasPass ? Math.max(MAX_PAGES, PASS_MAX_PAGES) : MAX_PAGES, background: queueConfigured() })
+    if (job.background) {
+      try {
+        await publish({ jobId: job.id })
+      } catch (err) {
+        // Queue unreachable: let the browser drive the batches instead.
+        console.error('[audit] queue publish failed', err)
+        job = await setForeground(job)
+      }
+    }
     return json(progressOf(job))
   } catch (e) {
     console.error('[audit] start failed for', url, e)

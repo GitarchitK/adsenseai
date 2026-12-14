@@ -1,3 +1,5 @@
+import type { AdvancedReport } from './advanced-types'
+import type { Comparison } from './compare-reports'
 import type { RobotsFile } from './robots'
 import { cacheGet } from './store'
 import { check } from './checks/helpers'
@@ -46,6 +48,10 @@ export interface AuditReport {
   aiUnavailable: string | null
   /** Site-wide structure (version 2 reports). */
   structure?: SiteStructure
+  /** Advanced sections (reports made before they existed don't have them). */
+  advanced?: AdvancedReport
+  /** Changes since this person's previous report of the same site. Added when viewing, never stored. */
+  comparison?: Comparison
   limits: { maxPages: number; reachedLimit: boolean; sitemapUrls: number; durationSeconds?: number }
 }
 
@@ -145,5 +151,9 @@ export function summarize(report: Pick<AuditReport, 'score' | 'counts' | 'top' |
 
 export async function getReport(id: string): Promise<AuditReport | null> {
   if (!/^[a-f0-9]{16}$/.test(id)) return null
-  return cacheGet<AuditReport>(`seo:report:${id}`)
+  const cached = await cacheGet<AuditReport>(`seo:report:${id}`)
+  if (cached) return cached
+  // Unlocked reports outlive the 30-day cache in Cloud Storage. Imported lazily: server only.
+  const { loadStoredReport } = await import('@/lib/payments/reports')
+  return loadStoredReport(id)
 }

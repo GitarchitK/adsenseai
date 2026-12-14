@@ -8,6 +8,7 @@
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app'
 import { getAuth, type Auth } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 
 const APP_NAME = 'seo-tools-admin'
 
@@ -49,4 +50,13 @@ export const adminDb = (): Firestore => getFirestore(adminApp())
 export function firestoreAvailable(): boolean {
   if (!adminConfigured()) return false
   return !usingEmulator || !!process.env.FIRESTORE_EMULATOR_HOST
+}
+
+const bucketName = () => process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || null
+
+/** Cloud Storage bucket for long-lived files (unlocked reports), or null when not configured. */
+export function adminBucket() {
+  const name = bucketName()
+  if (!name || usingEmulator || !adminConfigured()) return null
+  return getStorage(adminApp()).bucket(name)
 }

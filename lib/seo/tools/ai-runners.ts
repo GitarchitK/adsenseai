@@ -1,7 +1,3 @@
-import { safeFetch, fetchHtml } from '../fetcher'
-import { parsePage } from '../parser'
-import { crawlSite } from '../crawler'
-import { fetchRobots } from '../robots'
 import { normalizeUrl } from '../url'
 import { tryAi, AI_UNAVAILABLE_MESSAGE, hasAi } from '../ai'
 import { contentReview, topicReview, metaIdeas, contentBrief, competitorReview, adsenseReview } from '../ai-tools'
@@ -9,8 +5,7 @@ import { contentChecks } from '../checks/content'
 import { keywordChecks, keywordPlacement, topPhrases } from '../checks/keywords'
 import { metaChecks } from '../checks/meta'
 import { compareChecks, pageMetrics } from '../checks/compare'
-import { adsenseChecks, findRequiredPages, parseAdsTxt, REQUIRED_PAGES, type FoundPage } from '../checks/adsense'
-import { discoverSitemaps, sample } from './site-tools'
+import { adsenseAudit } from '../adsense-audit'
 import { loadPage } from './page-tools'
 import { ScanError, type PageSnapshot } from '../types'
 import type { Runner } from './types'
@@ -91,51 +86,7 @@ export const AI_RUNNERS: Record<string, Runner> = {
   'adsense-readiness': async ({ url }) => {
     const start = normalizeUrl(url)
     const home = new URL('/', start).toString()
-    const robots = await fetchRobots(home)
-    const discovery = await discoverSitemaps(new URL(home), robots)
-    const crawled = await crawlSite(home, { maxPages: 15, robots, seeds: sample(discovery.distinctUrls, 30), deadlineMs: 35_000 })
-    const pages = crawled.filter((c) => c.snapshot).map((c) => c.snapshot!) as PageSnapshot[]
-    if (!pages.length) throw new ScanError(crawled[0]?.error ?? 'We couldn’t load your homepage.', 'fetch_failed', 502)
-    const homeSnap = pages[0]
-
-    // Required pages: find the links, then load any we haven't crawled yet.
-    const links = findRequiredPages([homeSnap, ...pages.slice(1)])
-    const byUrl = new Map(pages.map((p) => [p.finalUrl.replace(/\/$/, ''), p]))
-    const required: FoundPage[] = await Promise.all(
-      REQUIRED_PAGES.map(async (r) => {
-        const u = links[r.key]
-        if (!u) return { key: r.key, label: r.label, url: null, status: null, words: null }
-        let snap = byUrl.get(u.replace(/\/$/, ''))
-        if (!snap) {
-          try {
-            snap = parsePage(await fetchHtml(u, { timeoutMs: 8000 }))
-          } catch {
-            return { key: r.key, label: r.label, url: u, status: 0, words: null }
-          }
-        }
-        return { key: r.key, label: r.label, url: u, status: snap.status, words: snap.mainWordCount, text: r.key === 'privacy' ? snap.mainText : undefined } as FoundPage & { text?: string }
-      }),
-    )
-    const privacyText = (required.find((r) => r.key === 'privacy') as (FoundPage & { text?: string }) | undefined)?.text ?? null
-
-    let adsStatus: number | null = null
-    let adsBody = ''
-    try {
-      const res = await safeFetch(new URL('/ads.txt', home).toString(), { maxBytes: 256 * 1024, timeoutMs: 6000, accept: 'text/plain,*/*' })
-      adsStatus = /<html|<!doctype/i.test(res.body.slice(0, 300)) ? 404 : res.status
-      adsBody = adsStatus === 200 ? res.body : ''
-    } catch {}
-    const adsTxt = parseAdsTxt(adsStatus, adsBody)
-
-    const brokenInternal = crawled.filter((c) => c.status >= 400).map((c) => new URL(c.url).pathname)
-    const results = adsenseChecks({ home: homeSnap, pages, required, privacyText, robots, adsTxt, sitemapUrls: discovery.distinctUrls.length, brokenInternal })
-
-    const failing = results.filter((r) => r.severity !== 'passed')
-    const critical = failing.filter((r) => r.severity === 'critical').length
-    const warnings = failing.filter((r) => r.severity === 'warning').length
-    // Readiness is measured, not AI opinion: it follows from the checks above.
-    const readiness = critical ? 'not-ready' : warnings > 2 ? 'almost' : 'ready'
-
+    const { homeSnap, pages, required, adsTxt, results, failing, readiness, sitemapUrls } = await adsenseAudit(home)
     const ai = await tryAi(() => adsenseReview({ site: homeSnap.finalUrl, pages, checkSummary: failing.map((f) => `${f.severity}: ${f.title}`) }))
     return {
       url: start.toString(),
@@ -144,7 +95,7 @@ export const AI_RUNNERS: Record<string, Runner> = {
       data: {
         readiness,
         pagesChecked: pages.length,
-        sitemapUrls: discovery.distinctUrls.length,
+        sitemapUrls,
         required: required.map(({ key, label, url: u, status, words }) => ({ key, label, url: u, status, words })),
         adsTxt: { status: adsTxt.status, googleLines: adsTxt.googleLines.length },
         ai: { review: ai.value, unavailable: ai.unavailable },

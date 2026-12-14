@@ -11,7 +11,7 @@ import { StatStrip, Status, shortUrl } from './visuals/shared'
 const ms = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`)
 
 /** Site-wide numbers: coverage, click depth, status codes, duplicates. */
-export function SiteOverview({ s, limits }: { s: SiteStructure; limits: { maxPages: number; reachedLimit: boolean; sitemapUrls: number; durationSeconds?: number } }) {
+export function SiteOverview({ s, limits, lockedDuplicates = 0 }: { s: SiteStructure; limits: { maxPages: number; reachedLimit: boolean; sitemapUrls: number; durationSeconds?: number }; lockedDuplicates?: number }) {
   const maxCount = Math.max(1, ...s.depthHistogram.map((d) => d.count))
   const statusOrder = ['2xx', '3xx', '4xx', '5xx', 'Failed']
   return (
@@ -64,6 +64,11 @@ export function SiteOverview({ s, limits }: { s: SiteStructure; limits: { maxPag
           </dl>
         </div>
       </div>
+      {lockedDuplicates > 0 && (
+        <p className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{lockedDuplicates} group{lockedDuplicates === 1 ? '' : 's'} of near-duplicate pages</span> found. The pages in each group are listed in the full report.
+        </p>
+      )}
       {s.duplicateClusters.length > 0 && (
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-sm font-medium text-foreground">Near-duplicate content</p>

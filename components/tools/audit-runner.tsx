@@ -59,7 +59,12 @@ export function AuditRunner({ maxPages }: { maxPages: number }) {
         return
       }
       const finishing = p.status === 'finalizing' || finishEarly.current
-      const r = await post(`/api/audit/${id}/${finishing ? 'finish' : 'step'}`)
+      // With the server queue running the batches, the page only watches (except for "finish now").
+      const watching = !!p.background && !finishEarly.current
+      if (watching) await new Promise((res) => setTimeout(res, 3000))
+      const r = watching
+        ? await fetch(`/api/audit/${id}`).then(async (res) => ({ ok: res.ok, status: res.status, data: await res.json().catch(() => null) }))
+        : await post(`/api/audit/${id}/${finishing ? 'finish' : 'step'}`)
       if (!r.ok || !r.data) {
         // Transient failures (a cold start, a dropped connection) are retried a few times.
         const final = r.status === 404 || r.data?.error?.code === 'storage'

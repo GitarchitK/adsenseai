@@ -16,6 +16,8 @@ import { checkUrls } from './net'
 import { runPsi } from './psi'
 import { StorageError, cacheDel, cacheGet, cacheSet, cacheSetNX, cacheSetStrict } from './store'
 import { simhash } from './simhash'
+import { pageExtras } from './checks/advanced'
+import { buildAdvanced } from './advanced'
 import { check } from './checks/helpers'
 import { robotsChecks } from './checks/robots'
 import { sitemapChecks } from './checks/sitemap'
@@ -35,6 +37,7 @@ import type { AuditJob, AuditProgress, PageRecord, PageRow, QueueItem, Template 
 const JOB_TTL = 2 * 24 * 60 * 60
 const STEP_BUDGET_MS = 40_000
 const SITEMAP_CHUNK = 5000
+const RECORDS_PER_CHUNK = 50
 const USER_AGENT_TOKEN = 'AdSenseCheckerBot'
 
 const jobKey = (id: string) => `seo:audit-job:${id}`
@@ -84,16 +87,18 @@ export function progressOf(job: AuditJob): AuditProgress {
     // Remaining pages at the measured rate, plus roughly a minute for the final analysis.
     etaSeconds: totalPages ? Math.round((remaining * totalMs) / totalPages / 1000) + 60 : null,
     reportId: job.reportId,
+    background: job.background,
     error: job.error,
   }
 }
 
 // ── Start ─────────────────────────────────────────────────────
-export async function createJob(input: string): Promise<AuditJob> {
+export async function createJob(input: string, opts: { ownerUid?: string | null; maxPages?: number; siteId?: string; background?: boolean } = {}): Promise<AuditJob> {
+  const maxPages = opts.maxPages ?? MAX_PAGES
   const start = normalizeUrl(input)
   const home = new URL('/', start).toString()
   const robots = await fetchRobots(home)
-  const discovery = await discoverSitemaps(new URL(home), robots, { maxChildren: 50, perIndex: 50, stopAfterUrls: MAX_PAGES * 3, budgetMs: 45_000 })
+  const discovery = await discoverSitemaps(new URL(home), robots, { maxChildren: 50, perIndex: 50, stopAfterUrls: maxPages * 3, budgetMs: 45_000 })
 
   // Sitemap-level findings once, up front. Per-URL quality comes from crawling every entry later.
   const siteResults: CheckResult[] = [
@@ -113,7 +118,7 @@ export async function createJob(input: string): Promise<AuditJob> {
     sitemapKeys.push(k)
     if (seen.has(seenKey(k)) || !shouldCrawl(u, home, robots)) continue
     seen.add(seenKey(k))
-    if (queue.length < MAX_PAGES * 1.5) queue.push({ url: u, source: 'sitemap' })
+    if (queue.length < maxPages * 1.5) queue.push({ url: u, source: 'sitemap' })
   }
 
   const id = randomUUID().replace(/-/g, '').slice(0, 16)
@@ -127,7 +132,10 @@ export async function createJob(input: string): Promise<AuditJob> {
     home,
     createdAt: now(),
     updatedAt: now(),
-    maxPages: MAX_PAGES,
+    maxPages,
+    ownerUid: opts.ownerUid ?? null,
+    siteId: opts.siteId ?? null,
+    background: !!opts.background,
     robots: { url: robots.url, status: robots.status, mode: robots.mode, text: robots.text, bytes: robots.bytes },
     siteResults,
     sitemap: { urls: sitemapKeys.length, chunks, files: discovery.all.length, truncated: discovery.childSitemapsTotal > discovery.childSitemapsChecked },
@@ -147,6 +155,13 @@ export async function createJob(input: string): Promise<AuditJob> {
   await saveJob(job)
   // Read it back: if the store doesn't keep what we wrote, say so now rather than one batch later.
   if (!(await getJob(id))) throw new StorageError('The audit couldn’t be saved on the server.')
+  return job
+}
+
+/** Hands a queued job back to the browser to drive. */
+export async function setForeground(job: AuditJob): Promise<AuditJob> {
+  job.background = false
+  await saveJob(job)
   return job
 }
 
@@ -201,6 +216,7 @@ async function crawlOne(job: AuditJob, item: QueueItem, robots: RobotsFile, seen
       timeMs: res.timeMs,
       bytes: res.bytes,
       outlinks: [...outlinks].slice(0, 500),
+      x: res.status < 400 ? pageExtras(p) : undefined,
       ...compact(job, res.status < 400 ? pageChecks(p, robots) : []),
     }
   } catch (e) {
@@ -277,8 +293,11 @@ export async function runStep(id: string): Promise<AuditProgress | null> {
     await Promise.all(Array.from({ length: job.concurrency }, (_, i) => (i === 0 ? worker() : sleep(i * 120).then(worker))))
 
     if (records.length) {
-      await cacheSetStrict(pagesKey(id, job.chunks), records, JOB_TTL)
-      job.chunks++
+      // Small chunks keep each write inside Redis request limits.
+      for (let i = 0; i < records.length; i += RECORDS_PER_CHUNK) {
+        await cacheSetStrict(pagesKey(id, job.chunks), records.slice(i, i + RECORDS_PER_CHUNK), JOB_TTL)
+        job.chunks++
+      }
       job.batches.push({ pages: records.length, ms: Date.now() - started })
     }
     job.seen = [...seen].slice(0, job.maxPages * 20)
@@ -384,6 +403,7 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
       }
     }
 
+    const advancedP = buildAdvanced(records, homeSnap.finalUrl, robots)
     const speedRes = await speedP
     const psi = speedRes instanceof Error ? null : speedRes
     const site: CheckResult[] = [
@@ -449,6 +469,7 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
       ai: null,
       aiUnavailable: null,
       structure: analysis.structure,
+      advanced: await advancedP,
       limits: {
         maxPages: job.maxPages,
         reachedLimit: job.pagesDone >= job.maxPages,
@@ -458,7 +479,9 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
     }
     report.summary = summarize(report)
 
-    const ai = await tryAi(() =>
+    // With the paywall on, AI text is written only after a report is unlocked (see enrich.ts).
+    const { paywallActive } = await import('@/lib/payments/reports')
+    const ai = paywallActive() ? { value: null, unavailable: null } : await tryAi(() =>
       auditPlan({
         site: report.site,
         score,
@@ -472,6 +495,16 @@ export async function finishJob(id: string): Promise<AuditProgress | null> {
     report.aiUnavailable = ai.unavailable
 
     await cacheSetStrict(`seo:report:${report.id}`, report, REPORT_TTL)
+    // A pass holder's own audit is unlocked straight away, using one of the pass's audits.
+    if (job.ownerUid) {
+      try {
+        const { unlockWithPass } = await import('@/lib/payments/reports')
+        // Scheduled audits of saved sites don't use up the pass's reports.
+        await unlockWithPass(job.ownerUid, report.id, { free: !!job.siteId })
+      } catch (err) {
+        console.error(`[audit] ${id} pass unlock failed`, err)
+      }
+    }
     job.status = 'done'
     job.reportId = report.id
     job.queue = []

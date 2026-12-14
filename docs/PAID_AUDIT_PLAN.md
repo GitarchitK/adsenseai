@@ -1,6 +1,6 @@
 # Paid Full-Site Audit — Plan
 
-Status: **draft for approval** · Branch: `seo-tools-suite` · Date: 2026-12-13
+Status: **built (phases A–F), launch checks pending** · Updated 2026-12-15. Pending: a Razorpay test-mode run, QStash and CRON_SECRET setup, deployed Firestore indexes (see DEPLOY.md).
 
 Goal: turn the full-site audit into a paid product with a deeper "advanced" report.
 

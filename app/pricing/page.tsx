@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { BuyButton } from '@/components/payments/buy-button'
 import { pageMetadata } from '@/lib/seo'
 import { MAX_PAGES } from '@/lib/seo/audit'
+import { queueConfigured } from '@/lib/seo/queue'
+import { MAX_SITES } from '@/lib/payments/sites'
 import { PASS_AUDITS, PASS_DAYS, PASS_MAX_PAGES, PRODUCTS, formatInr } from '@/lib/payments/products'
 
 export const metadata = pageMetadata({
@@ -17,6 +19,8 @@ export const metadata = pageMetadata({
 const REPORT = formatInr(PRODUCTS.report.amount)
 const PASS = formatInr(PRODUCTS.pass.amount)
 const n = (v: number) => v.toLocaleString('en-IN')
+// Weekly re-audits need the server queue; don't offer them until it's set up.
+const WEEKLY = queueConfigured()
 
 type Cell = boolean | string
 const ROWS: [string, Cell, Cell, Cell][] = [
@@ -28,7 +32,7 @@ const ROWS: [string, Cell, Cell, Cell][] = [
   ['AI action plan and AI review of key pages', false, true, true],
   ['Advanced checks: speed by page type, images, external links, structured data, sections', false, true, true],
   ['Pages scanned per audit', `Up to ${n(MAX_PAGES)}`, `Up to ${n(MAX_PAGES)}`, `Up to ${n(PASS_MAX_PAGES)}`],
-  ['Weekly re-audits with email alerts', false, false, true],
+  ...(WEEKLY ? ([['Weekly re-audits of saved sites, with email alerts', false, false, true]] as [string, Cell, Cell, Cell][]) : []),
   ['Report history and comparison with your last audit', false, false, true],
 ]
 
@@ -103,7 +107,7 @@ export default function PricingPage() {
             name={`${PASS_DAYS}-day pass`}
             price={PASS}
             per={`one payment for ${PASS_DAYS} days`}
-            points={[`Up to ${PASS_AUDITS} full reports, sites up to ${n(PASS_MAX_PAGES)} pages`, 'Weekly re-audits of your saved sites, with email alerts', 'Report history and comparison with your last audit', 'No auto-renewal, nothing to cancel']}
+            points={[`Up to ${PASS_AUDITS} full reports, sites up to ${n(PASS_MAX_PAGES)} pages`, ...(WEEKLY ? [`Weekly audits of up to ${MAX_SITES} saved sites, with email alerts`] : []), 'Report history and comparison with your last audit', 'No auto-renewal, nothing to cancel']}
           >
             <BuyButton product="pass" className="h-10 w-full">Buy the {PASS_DAYS}-day pass</BuyButton>
           </Plan>

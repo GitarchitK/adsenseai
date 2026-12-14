@@ -6,7 +6,11 @@ import { getCurrentUser, getUserProfile } from '@/lib/auth/session'
 import { adminConfigured, firestoreAvailable } from '@/lib/firebase/admin'
 import { listPurchases, type PublicOrder } from '@/lib/payments/orders'
 import { formatInr } from '@/lib/payments/products'
+import { listUnlockedReports, type UnlockedReportRow } from '@/lib/payments/reports'
 import { SignInPrompt, SignOutButtons } from './account-actions'
+import { SavedSites } from './saved-sites'
+import { MAX_SITES, listSites, type SavedSite } from '@/lib/payments/sites'
+import { queueConfigured } from '@/lib/seo/queue'
 
 export const metadata: Metadata = { title: 'Your account', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -58,11 +62,48 @@ function Purchases({ items }: { items: PublicOrder[] | null }) {
   )
 }
 
+/** Score change since the previous report of the same site. Rows are newest first. */
+function change(items: UnlockedReportRow[], r: UnlockedReportRow): string {
+  const prev = items.slice(items.indexOf(r) + 1).find((x) => x.site === r.site)
+  if (!prev || prev.score === null || r.score === null) return ''
+  const d = r.score - prev.score
+  return d > 0 ? `+${d}` : d < 0 ? String(d) : '±0'
+}
+
+function Reports({ items }: { items: UnlockedReportRow[] | null }) {
+  if (items === null) return <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">Your reports couldn’t be loaded just now. Please refresh the page.</p>
+  if (!items.length)
+    return (
+      <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
+        Reports you unlock appear here for 12 months. <Link href="/tools/seo-audit" className="text-foreground underline underline-offset-4">Run a full audit</Link>
+      </p>
+    )
+  return (
+    <ul className="divide-y divide-border rounded-lg border border-border">
+      {items.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+          <Link href={`/report/${r.id}`} className="min-w-0 flex-1 truncate font-medium text-foreground underline-offset-4 hover:underline">
+            {r.site ? new URL(r.site).hostname : r.id}
+          </Link>
+          <span className="text-muted-foreground">{r.createdAt ? date(r.createdAt) : ''}</span>
+          {r.pagesChecked !== null && <span className="tabular-nums text-muted-foreground">{r.pagesChecked.toLocaleString('en-IN')} pages</span>}
+          {r.score !== null && <span className="w-14 text-right font-medium tabular-nums text-foreground">{r.score}/100</span>}
+          <span className="w-12 text-right text-xs tabular-nums text-muted-foreground" title="Change since the previous report of this site">{change(items, r)}</span>
+          <span className="w-20 text-right text-xs text-muted-foreground">{r.via === 'pass' ? 'With pass' : 'Bought'}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default async function AccountPage() {
   const user = await getCurrentUser()
   const profile = user ? await getUserProfile(user.uid) : null
   const passActive = !!profile?.passActiveUntil && new Date(profile.passActiveUntil) > new Date()
   const purchases: PublicOrder[] | null = user && firestoreAvailable() ? await listPurchases(user.uid).catch((e) => (console.error('[account] purchases', e), null)) : []
+  const unlocked: UnlockedReportRow[] | null = user && firestoreAvailable() ? await listUnlockedReports(user.uid).catch((e) => (console.error('[account] reports', e), null)) : []
+
+  const saved: SavedSite[] = user && firestoreAvailable() && queueConfigured() ? await listSites(user.uid).catch((e) => (console.error('[account] sites', e), [])) : []
 
   return (
     <div className="min-h-screen bg-background">
@@ -108,6 +149,19 @@ export default async function AccountPage() {
                   </Row>
                 )}
               </dl>
+            </section>
+
+            {queueConfigured() && (
+              <section aria-labelledby="sites-heading">
+                <h2 id="sites-heading" className="mb-1 text-base font-semibold text-foreground">Weekly audits</h2>
+                <p className="mb-3 text-sm text-muted-foreground">Saved sites are audited every week and you’re emailed what changed. These don’t use up your pass’s reports.</p>
+                <SavedSites sites={saved} passActive={passActive} max={MAX_SITES} />
+              </section>
+            )}
+
+            <section aria-labelledby="reports-heading">
+              <h2 id="reports-heading" className="mb-3 text-base font-semibold text-foreground">Full reports</h2>
+              <Reports items={unlocked} />
             </section>
 
             <section aria-labelledby="purchases-heading">

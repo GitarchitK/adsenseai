@@ -1,3 +1,4 @@
+import type { PageExtras } from './advanced-types'
 import type { CheckResult, Severity } from './types'
 
 /** How the crawler found a page. */
@@ -38,6 +39,8 @@ export interface PageRecord {
   score: number
   fails: [id: string, severity: Exclude<Severity, 'passed'>, title: string, found?: string][]
   passes: string[]
+  /** Facts for the advanced site-wide analysis (older jobs don't have it). */
+  x?: PageExtras
 }
 
 /** Shared wording for a check id, so per-page records don't repeat it. */
@@ -45,6 +48,12 @@ export type Template = Omit<CheckResult, 'severity' | 'title' | 'found' | 'pages
 
 export interface AuditJob {
   id: string
+  /** Signed-in user who started it, so a pass holder's audit unlocks automatically. */
+  ownerUid?: string | null
+  /** Saved site this is a scheduled audit of. */
+  siteId?: string | null
+  /** Batches are run by the server queue; the browser only watches. */
+  background?: boolean
   status: 'crawling' | 'finalizing' | 'done' | 'error'
   error?: string
   startUrl: string
@@ -74,6 +83,7 @@ export interface AuditJob {
 }
 
 export interface AuditProgress {
+  background?: boolean
   id: string
   status: AuditJob['status']
   pagesDone: number
